@@ -1,0 +1,35 @@
+home 200
+{"ok":false,"error":"Not signed in","needsSetup":false} session 401
+tools 200
+npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+[
+  {
+    "results": [
+      {
+        "u": 42,
+        "p": 0,
+        "m": 0,
+        "li": 35,
+        "c": "2026-12-02 13:25:49"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "ENAM",
+      "served_by_colo": "IAD",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.2263
+      },
+      "duration": 0.2263,
+      "changes": 0,
+      "last_row_id": 10,
+      "changed_db": false,
+      "size_after": 30162944,
+      "rows_read": 78,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]
