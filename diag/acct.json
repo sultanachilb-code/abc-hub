@@ -1,0 +1,9 @@
+{
+  "result": {
+    "default_usage_model": "standard",
+    "green_compute": false
+  },
+  "success": true,
+  "errors": [],
+  "messages": []
+}

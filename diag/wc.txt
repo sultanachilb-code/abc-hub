@@ -1,0 +1,74 @@
+npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+[
+  {
+    "results": [],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "WEUR",
+      "served_by_colo": "CDG",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.1409
+      },
+      "duration": 0.1409,
+      "changes": 1,
+      "last_row_id": 18099,
+      "changed_db": true,
+      "size_after": 32657408,
+      "rows_read": 0,
+      "rows_written": 2,
+      "total_attempts": 1
+    }
+  },
+  {
+    "results": [
+      {
+        "last_change": "2026-12-02T13:03:41.311Z"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "WEUR",
+      "served_by_colo": "CDG",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.9638
+      },
+      "duration": 0.9638,
+      "changes": 0,
+      "last_row_id": 18099,
+      "changed_db": false,
+      "size_after": 32657408,
+      "rows_read": 1,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  },
+  {
+    "results": [
+      {
+        "last_open": "2026-12-02T17:12:42.444Z"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "WEUR",
+      "served_by_colo": "CDG",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 14.2722
+      },
+      "duration": 14.2722,
+      "changes": 0,
+      "last_row_id": 18099,
+      "changed_db": false,
+      "size_after": 32657408,
+      "rows_read": 5465,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]
