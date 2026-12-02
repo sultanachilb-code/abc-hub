@@ -1,0 +1,137 @@
+[
+  {
+    "uuid": "e1904c88-6415-4bb4-aacd-764fbe56e6e6",
+    "name": "hub-db-sandbox",
+    "created_at": "2026-12-02T13:24:51.062Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 30183424
+  },
+  {
+    "uuid": "82ec6998-2255-4d2d-ac5c-949130bbe207",
+    "name": "our-wallet-db",
+    "created_at": "2026-11-27T16:23:11.250Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 49152
+  },
+  {
+    "uuid": "dcd78651-ec83-4b37-a4be-d3c4c001bd32",
+    "name": "mos-audit-db",
+    "created_at": "2026-11-27T15:24:27.660Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 12288
+  },
+  {
+    "uuid": "5862c91b-4e3e-4c0c-a59f-691e68f824b2",
+    "name": "mos-snaglist-db",
+    "created_at": "2026-11-27T15:24:24.470Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 110592
+  },
+  {
+    "uuid": "01f26994-f34d-4cfa-823b-91036d33370d",
+    "name": "mos-restroom-db",
+    "created_at": "2026-11-27T15:24:22.268Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 86016
+  },
+  {
+    "uuid": "d5a696d2-f23b-4887-9a87-b96ffa9654cf",
+    "name": "mos-incidents-db",
+    "created_at": "2026-11-27T15:24:18.541Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 225280
+  },
+  {
+    "uuid": "97bc9f62-469c-4455-90d7-e82bb09f7ffc",
+    "name": "mos-hub-db",
+    "created_at": "2026-11-27T15:24:18.126Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 1273856
+  },
+  {
+    "uuid": "8e12c6c0-91df-4e01-a78f-453ca050b2bb",
+    "name": "restaurant-os-db",
+    "created_at": "2026-11-19T08:09:38.969Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 1417216
+  },
+  {
+    "uuid": "471d6f53-f251-4164-83d1-3696b48daaa3",
+    "name": "ops-agent-db",
+    "created_at": "2026-11-17T12:01:41.745Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 57344
+  },
+  {
+    "uuid": "5f6abd3e-3440-430f-a0da-e09f2dd2a478",
+    "name": "maktabati-db",
+    "created_at": "2026-11-15T17:25:21.347Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 151552
+  },
+  {
+    "uuid": "74112098-468d-492d-8334-c06f3846a18e",
+    "name": "wedding-venue-db",
+    "created_at": "2026-09-28T09:40:52.180Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 65536
+  },
+  {
+    "uuid": "e7ae150f-de70-4376-a15b-65390159f65c",
+    "name": "hub-db",
+    "created_at": "2026-09-25T18:59:38.334Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 32632832
+  },
+  {
+    "uuid": "51391d36-fab9-4028-b5ae-26990a1f9c3d",
+    "name": "abc-restroom-db",
+    "created_at": "2026-09-19T14:48:32.623Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 19165184
+  },
+  {
+    "uuid": "74b31408-7910-45ab-845f-720515654155",
+    "name": "abc-dashboard-users",
+    "created_at": "2026-09-19T13:10:44.978Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 32768
+  },
+  {
+    "uuid": "61054354-17c3-4dfa-8658-be538e364003",
+    "name": "abc-incidents",
+    "created_at": "2026-08-21T13:22:42.571Z",
+    "version": "production",
+    "jurisdiction": null,
+    "num_tables": 0,
+    "file_size": 1794048
+  }
+]
