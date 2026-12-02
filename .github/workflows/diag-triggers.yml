@@ -15,7 +15,7 @@ jobs:
         with: { path: src }
       - run: |
           mkdir out
-          npx -y wrangler@4 d1 execute abc-restroom-db --remote --json --command "SELECT room_id, room_name, COUNT(*) n, MAX(log_date) last FROM inspection_logs WHERE flagship='verdun_mall' AND log_date >= date('now','-14 days') GROUP BY room_id, room_name ORDER BY room_id; SELECT window_id, window_label, window_display, COUNT(*) n FROM inspection_logs WHERE flagship='verdun_mall' AND log_date >= date('now','-7 days') GROUP BY 1,2,3; SELECT id, room_id, log_time, window_id, supervisor FROM inspection_logs WHERE flagship='verdun_mall' AND log_date=date('now','+2 hours') ORDER BY id; SELECT room_id, room_name, log_time, window_id, supervisor FROM inspection_logs WHERE flagship='verdun_mall' AND window_id='W6' ORDER BY id DESC LIMIT 12" > out/rr.txt 2>&1 || true
+          npx -y wrangler@4 d1 execute abc-restroom-db --remote --json --file src/diag/rr.sql > out/rr.txt 2>&1 || true
       - uses: actions/checkout@v4
         with: { path: repo }
       - run: |
