@@ -1,37 +1,73 @@
 npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
-├ Checking if file needs uploading
-│
-├ 🌀 Uploading 51391d36-fab9-4028-b5ae-26990a1f9c3d.9b708172f1de6ef1.sql
-│ 🌀 Uploading complete.
-│
 [
   {
     "results": [
       {
-        "Total queries executed": 8,
-        "Rows read": 56,
-        "Rows written": 35,
-        "Database size (MB)": "19.17"
+        "id": 12714,
+        "room_name": "LG Central",
+        "log_time": "19:30",
+        "window_id": "W6",
+        "supervisor": "KK"
+      },
+      {
+        "id": 12715,
+        "room_name": "GF East",
+        "log_time": "19:35",
+        "window_id": "W6",
+        "supervisor": "KK"
+      },
+      {
+        "id": 12716,
+        "room_name": "L1 Central",
+        "log_time": "19:40",
+        "window_id": "W6",
+        "supervisor": "KK"
+      },
+      {
+        "id": 12717,
+        "room_name": "L2 Central",
+        "log_time": "19:45",
+        "window_id": "W6",
+        "supervisor": "KK"
+      },
+      {
+        "id": 12718,
+        "room_name": "L3 Central",
+        "log_time": "19:50",
+        "window_id": "W6",
+        "supervisor": "KK"
+      },
+      {
+        "id": 12719,
+        "room_name": "L3 East",
+        "log_time": "19:55",
+        "window_id": "W6",
+        "supervisor": "KK"
+      },
+      {
+        "id": 12720,
+        "room_name": "L4 Central",
+        "log_time": "20:00",
+        "window_id": "W6",
+        "supervisor": "KK"
       }
     ],
     "success": true,
-    "finalBookmark": "00009352-0000000a-00005135-d2c4844e95fdbf3898112324486cf9fb",
     "meta": {
       "served_by": "v3-prod",
       "served_by_region": "EEUR",
       "served_by_colo": "MXP",
       "served_by_primary": true,
       "timings": {
-        "sql_duration_ms": 5.4655
+        "sql_duration_ms": 0.3154
       },
-      "duration": 5.4655,
-      "changes": 7,
-      "last_row_id": 12720,
-      "changed_db": true,
+      "duration": 0.3154,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
       "size_after": 19173376,
-      "rows_read": 56,
-      "rows_written": 35,
-      "num_tables": 5,
+      "rows_read": 14,
+      "rows_written": 0,
       "total_attempts": 1
     }
   }
