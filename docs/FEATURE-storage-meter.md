@@ -18,3 +18,18 @@ Hub administration shows a **Cloudflare storage** bar under the mail quota, and 
    - variable **CF_ACCOUNT_ID** = Account home → Account ID
 
 Until then, the meter shows the database size and these steps.
+
+## Workers Paid allowance (Dec 2026)
+
+The account is on Cloudflare Workers Paid ($5 / month). `cfPlan(env)` in `modules/storage.js` drives every meter:
+
+| Meter | Allowance | Counted over |
+|---|---|---|
+| D1 rows read | 25 billion | billing period |
+| D1 rows written | 50 million | billing period |
+| Worker requests | 10 million | billing period |
+
+- Billing period runs from the 17th (`CF_BILL_DAY`, default 17) to the 16th of the next month.
+- Alerts to administrators at 80 % and 95 % of the period allowance (one alert per level per period).
+- CPU time (30 million ms) is shown only in the Cloudflare billing page.
+- Set the variable `CF_PLAN = "free"` to switch back to the daily free-plan meters (70 % / 90 %, resets 03:00).

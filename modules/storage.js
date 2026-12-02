@@ -1,5 +1,5 @@
 /* =====================================================================
-   CLOUDFLARE STORAGE METER (admin) — stay inside the free allowance
+   CLOUDFLARE STORAGE METER (admin) — stay inside the plan's allowance (Workers Paid since Dec 2026, see cfPlan)
    • R2 (all buckets of the account — the photos and files of Snaglist, Incidents, … live there):
      stored GB now, objects, and this month's Class A / Class B operations, against the free allowance.
      Read from the Cloudflare GraphQL Analytics API with a read-only token:
@@ -64,7 +64,20 @@ async function d1Usage(env) {
    Free plan: 5 M rows read and 100 K rows written a day (all databases together), reset 00:00 UTC = 03:00 Beirut. */
 const D1_NAMES = { "e7ae150f-de70-4376-a15b-65390159f65c": "Hub", "51391d36-fab9-4028-b5ae-26990a1f9c3d": "Restroom inspections", "61054354-17c3-4dfa-8658-be538e364003": "Incidents",
   "74b31408-7910-45ab-845f-720515654155": "Dashboard users", "74112098-468d-492d-8334-c06f3846a18e": "Wedding venue" };
-export const d1Limits = env => ({ reads: Number(env.D1_FREE_READS) || 5_000_000, writes: Number(env.D1_FREE_WRITES) || 100_000 });
+/* ---------- Cloudflare plan (Dec 2026): the account is on Workers Paid ($5 / month) ----------
+   Paid allowances are monthly, per billing period (from the billing day, 17th, to the day before the next one):
+   D1 25 billion rows read + 50 million rows written, Workers 10 million requests. Free plan (CF_PLAN = "free"):
+   D1 5 M rows read + 100 K rows written a day, 100 K requests a day, reset 03:00 Beirut. */
+export function cfPlan(env, now = new Date()) {
+  if (String(env.CF_PLAN || "paid").toLowerCase() === "free") return { paid: false, label: "free plan", reads: Number(env.D1_FREE_READS) || 5_000_000, writes: Number(env.D1_FREE_WRITES) || 100_000, requests: Number(env.WORKERS_FREE_REQUESTS) || 100_000, from: now.toISOString().slice(0, 10), resets: "resets 03:00" };
+  const day = Math.min(28, Math.max(1, Number(env.CF_BILL_DAY) || 17));
+  let y = now.getUTCFullYear(), m = now.getUTCMonth(); if (now.getUTCDate() < day) { m -= 1; if (m < 0) { m = 11; y -= 1; } }
+  const from = new Date(Date.UTC(y, m, day)), next = new Date(Date.UTC(y, m + 1, day));
+  const mon = d => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return { paid: true, label: "Workers Paid", reads: Number(env.D1_PAID_READS) || 25_000_000_000, writes: Number(env.D1_PAID_WRITES) || 50_000_000, requests: Number(env.WORKERS_PAID_REQUESTS) || 10_000_000,
+    from: from.toISOString().slice(0, 10), next: next.toISOString().slice(0, 10), resets: `this billing period ${mon(from)} – ${mon(new Date(next - 864e5))}` };
+}
+export const d1Limits = env => { const P = cfPlan(env); return { reads: P.reads, writes: P.writes, monthly: P.paid, label: P.label, resets: P.resets, from: P.from }; };
 export async function gql(env, query, variables) {
   const token = env.CF_ANALYTICS_TOKEN || env.CF_API_TOKEN, acc = env.CF_ACCOUNT_ID || "61f649b35159d4a26df7dde3c09a91dd";
   if (!token) throw Object.assign(new Error("Add the CF_API_TOKEN secret (Account Analytics: Read)"), { setup: false });
@@ -79,7 +92,7 @@ const dbName = id => D1_NAMES[id] || (id ? "Database " + String(id).slice(0, 8) 
 export async function d1Traffic(env, fresh) {
   if (!fresh) { const c = await env.DB.prepare("SELECT v FROM meta WHERE k = 'd1use:last'").first().catch(() => null);
     if (c) { const v = JSON.parse(c.v); if (Date.now() - Date.parse(v.at) < 10 * 60000) return { ...v, cached: true }; } }
-  const L = d1Limits(env), today = new Date().toISOString().slice(0, 10), from = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+  const L = d1Limits(env), today = new Date().toISOString().slice(0, 10), wk = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10), from = L.monthly && L.from < wk ? L.from : wk;
   let out;
   try {
     const a = await gql(env, `query($acc: String!, $f: Date!, $t: Date!) { viewer { accounts(filter: { accountTag: $acc }) {
@@ -90,8 +103,12 @@ export async function d1Traffic(env, fresh) {
       if (d === today) { const id = g.dimensions.databaseId; dbs[id] = { id, name: dbName(id), rowsRead: s.rowsRead || 0, rowsWritten: s.rowsWritten || 0, queries: (s.readQueries || 0) + (s.writeQueries || 0) }; } }
     const series = []; for (let i = 6; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); series.push(days[d] || { date: d, rowsRead: 0, rowsWritten: 0 }); }
     const t = series[series.length - 1];
-    out = { setup: true, at: new Date().toISOString(), day: today, limits: L, reads: t.rowsRead, writes: t.rowsWritten,
-      pct: { reads: Math.round(t.rowsRead / L.reads * 1000) / 10, writes: Math.round(t.rowsWritten / L.writes * 1000) / 10 },
+    /* paid plan: the whole billing period counts; free plan: today */
+    let reads = t.rowsRead, writes = t.rowsWritten;
+    if (L.monthly) { reads = 0; writes = 0; for (const [d, v] of Object.entries(days)) if (d >= L.from) { reads += v.rowsRead; writes += v.rowsWritten; } }
+    const pc = (v, l) => { const x = v / l * 100; return x >= 10 ? Math.round(x * 10) / 10 : Math.round(x * 1000) / 1000; };
+    out = { setup: true, at: new Date().toISOString(), day: today, limits: L, reads, writes, today: { reads: t.rowsRead, writes: t.rowsWritten },
+      pct: { reads: pc(reads, L.reads), writes: pc(writes, L.writes) },
       databases: Object.values(dbs).sort((x, y) => y.rowsRead - x.rowsRead), days: series };
   } catch (e) { out = { setup: e.setup !== false, error: String(e.message || e), at: new Date().toISOString(), limits: L }; }
   if (!out.error) await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('d1use:last', ?)").bind(JSON.stringify(out)).run().catch(() => {});
@@ -137,12 +154,14 @@ export async function storageRun(env, d) {
     const t = await d1Traffic(env, true).catch(() => null);
     if (t && !t.error) {
       const admins = ((await env.DB.prepare("SELECT email FROM users WHERE (role = 'ADMIN' OR is_admin = 1) AND active = 1").all()).results || []).map(r => r.email);
+      const M = t.limits && t.limits.monthly, lo = M ? 80 : 70, hi = M ? 95 : 90;   // paid plan: 80 % and 95 % of the billing period
       for (const [key, label] of [["reads", "rows read"], ["writes", "rows written"]]) {
-        const v = t.pct[key]; if (!(v >= 70)) continue;
-        const level = v >= 90 ? 90 : 70, c = await env.DB.prepare("INSERT OR IGNORE INTO meta (k, v) VALUES (?, ?)").bind(`d1use:alert:${key}:${t.day}:${level}`, d.now()).run().catch(() => null);
+        const v = t.pct[key]; if (!(v >= lo)) continue;
+        const level = v >= hi ? hi : lo, c = await env.DB.prepare("INSERT OR IGNORE INTO meta (k, v) VALUES (?, ?)").bind(`d1use:alert:${key}:${M ? t.limits.from : t.day}:${level}`, d.now()).run().catch(() => null);
         if (!c || !c.meta || c.meta.changes !== 1) continue;
-        for (const email of admins) await d.raiseEvent(env, { app: "storage", email, tone: level === 90 ? "alert" : "warn",
-          title: `Databases at ${v}% of today's free ${label}`, body: `Hub administration → Storage → Database usage shows which queries read the most. The counter resets at 03:00 Beirut time; above 100% the databases stop answering until then.` });
+        for (const email of admins) await d.raiseEvent(env, { app: "storage", email, tone: level === hi ? "alert" : "warn",
+          title: M ? `Databases at ${v}% of the ${label} included this month (Workers Paid)` : `Databases at ${v}% of today's free ${label}`,
+          body: M ? `Hub administration → Storage → Database usage shows which queries read the most. Above 100% Cloudflare charges $${key === "reads" ? "0.001" : "1.00"} per extra million rows; the allowance renews after the ${t.limits.resets.replace(/^this billing period /, "")} period.` : `Hub administration → Storage → Database usage shows which queries read the most. The counter resets at 03:00 Beirut time; above 100% the databases stop answering until then.` });
       }
     }
   }

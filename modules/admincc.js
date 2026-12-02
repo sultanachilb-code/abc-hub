@@ -11,6 +11,7 @@
    Routes: /api/admin/cc/*   ·   /api/viewas-stop (public: just clears the View-as cookie)
    ===================================================================== */
 import { dbxRoute } from "./dbx.js";   // 🔎 Data explorer (Nov 2026)
+import { cfPlan } from "./storage.js";   // Workers Paid allowance (Dec 2026)
 const err = (m, status = 400) => Object.assign(new Error(m), { status });
 const clip = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
 const LOCK_AFTER = 5, LOCK_MIN = 15, ONLINE_MIN = 10;
@@ -88,14 +89,15 @@ const utcDay = () => new Date().toISOString().slice(0, 10);
 async function workerRequests(env, gql) {
   const c = await metaJson(env, "cc:wreq"); if (c && Date.now() - Date.parse(c.at) < 15 * 60000) return c;
   if (!gql || !(env.CF_API_TOKEN || env.CF_ANALYTICS_TOKEN)) return { setup: false };
+  const P = cfPlan(env);   // Workers Paid: requests counted over the billing period
   try {
     const d = await gql(env, `query($acc: String!, $f: Time!, $t: Time!) { viewer { accounts(filter: { accountTag: $acc }) {
       workersInvocationsAdaptive(limit: 100, filter: { datetime_geq: $f, datetime_leq: $t }) { sum { requests errors } dimensions { scriptName } } } } }`,
-      { f: utcDay() + "T00:00:00Z", t: new Date().toISOString() });
+      { f: (P.paid ? P.from : utcDay()) + "T00:00:00Z", t: new Date().toISOString() });
     const G = d.workersInvocationsAdaptive || [], by = {};
     for (const g of G) { const n = g.dimensions.scriptName; by[n] = by[n] || { name: n, requests: 0, errors: 0 }; by[n].requests += g.sum.requests || 0; by[n].errors += g.sum.errors || 0; }
-    const list = Object.values(by).sort((a, b) => b.requests - a.requests), total = list.reduce((s, x) => s + x.requests, 0), limit = Number(env.WORKERS_FREE_REQUESTS) || 100000;
-    const out = { setup: true, at: new Date().toISOString(), total, limit, pct: Math.round(total / limit * 1000) / 10, errors: list.reduce((s, x) => s + x.errors, 0), list };
+    const list = Object.values(by).sort((a, b) => b.requests - a.requests), total = list.reduce((s, x) => s + x.requests, 0), limit = P.requests;
+    const out = { setup: true, at: new Date().toISOString(), total, limit, plan: P.label, monthly: P.paid, resets: P.resets, pct: Math.round(total / limit * 1000) / 10, errors: list.reduce((s, x) => s + x.errors, 0), list };
     await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('cc:wreq', ?)").bind(JSON.stringify(out)).run().catch(() => {});
     return out;
   } catch (e) { return { setup: true, error: String(e.message || e) }; }
@@ -184,8 +186,8 @@ async function overview(env, d) {
   for (const s of sysDown) A.push({ tone: s.streak >= 2 || s.streak == null ? "bad" : "warn", title: `${s.name} — ${s.note || "not answering"}`, sub: s.streak >= 2 ? `${s.streak} checks in a row` : "One check failed — checked again next hour", where: "sys", key: "sys:" + s.id });
   for (const j of jobsBad) A.push({ tone: j.id === "cron" ? "bad" : "warn", title: `${j.name} — ${j.note || "did not run on time"}`, where: "sys", key: "job:" + j.id });
   for (const m of missing) A.push({ tone: "bad", title: `Setting ${m[0]} is missing — ${m[1]}`, where: "sys", key: "sec:" + m[0] });
-  if (d1 && d1.pct) { const p = Math.max(d1.pct.reads || 0, d1.pct.writes || 0); if (p >= 70) A.push({ tone: p >= 90 ? "bad" : "warn", title: `Database at ${Math.round(p)} % of today's free allowance`, sub: `${fmtN(d1.reads)} of ${fmtN(d1.limits.reads)} rows read · resets 03:00`, where: "al", key: "d1" }); }
-  if (wr && wr.pct >= 70) A.push({ tone: wr.pct >= 90 ? "bad" : "warn", title: `Worker requests at ${Math.round(wr.pct)} % of today's free allowance`, where: "al", key: "wreq" });
+  if (d1 && d1.pct) { const p = Math.max(d1.pct.reads || 0, d1.pct.writes || 0), M = d1.limits && d1.limits.monthly; if (p >= (M ? 80 : 70)) A.push({ tone: p >= (M ? 95 : 90) ? "bad" : "warn", title: d1.limits.monthly ? `Database at ${Math.round(p)} % of this month's allowance` : `Database at ${Math.round(p)} % of today's free allowance`, sub: `${fmtN(d1.reads)} of ${fmtN(d1.limits.reads)} rows read · ${d1.limits.resets || "resets 03:00"}`, where: "al", key: "d1" }); }
+  if (wr && wr.pct >= 70) A.push({ tone: wr.pct >= 90 ? "bad" : "warn", title: wr.monthly ? `Worker requests at ${Math.round(wr.pct)} % of this month's allowance` : `Worker requests at ${Math.round(wr.pct)} % of today's free allowance`, where: "al", key: "wreq" });
   if (st && st.pct) for (const [k, n] of [["r2", "File storage"], ["d1", "Database size"], ["classA", "File writes"], ["classB", "File reads"]]) if (st.pct[k] >= 80) A.push({ tone: st.pct[k] >= 95 ? "bad" : "warn", title: `${n} at ${st.pct[k]} % of the free allowance`, where: "al", key: "st:" + k });
   if (aiPct >= 70) A.push({ tone: aiPct >= 80 ? "bad" : "warn", title: `ABCON used ${aiPct} % of today's free AI`, sub: "It closes at 80 % until 03:00", where: "al", key: "ai" });
   if (q && q.remaining != null && q.remaining < 20 && !auto) A.push({ tone: "warn", title: `Mail relay: only ${q.remaining} emails left today`, sub: "Choose an Outlook automatic sender to remove the limit", where: "al", key: "relay" });
