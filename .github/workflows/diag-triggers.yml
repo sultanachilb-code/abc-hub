@@ -15,10 +15,9 @@ jobs:
         with: { path: src }
       - run: |
           mkdir out
-          npx -y wrangler@4 d1 list --json > out/d1.json 2>/dev/null || true
-          D=$(date -u +%Y-%m-%d)
-          Q='{"query":"query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){d1AnalyticsAdaptiveGroups(limit:50,filter:{date_geq:$d}){sum{readQueries writeQueries rowsRead rowsWritten} dimensions{databaseId date}}}}}","variables":{"a":"61f649b35159d4a26df7dde3c09a91dd","d":"'$D'"}}'
-          curl -s https://api.cloudflare.com/client/v4/graphql -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" -d "$Q" > out/d1use.json || true
+          npx -y wrangler@4 d1 execute hub-db --remote --json --command "INSERT OR REPLACE INTO meta (k, v) VALUES ('diag:writecheck', datetime('now')); SELECT MAX(at) last_change FROM change_log; SELECT MAX(at) last_open FROM usage_log" > out/wc.txt 2>&1 || true
+          curl -s "https://api.cloudflare.com/client/v4/accounts/61f649b35159d4a26df7dde3c09a91dd/workers/account-settings" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" > out/acct.json || true
+          curl -s "https://api.cloudflare.com/client/v4/accounts/61f649b35159d4a26df7dde3c09a91dd/subscriptions" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" > out/subs.json || true
       - uses: actions/checkout@v4
         with: { path: repo }
       - run: |
