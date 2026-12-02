@@ -15,7 +15,7 @@ jobs:
         with: { path: src }
       - run: |
           mkdir out
-          npx -y wrangler@4 d1 execute abc-restroom-db --remote --json --command "SELECT id, room_id, room_name, log_date, log_time, window_id, supervisor, role, equipment_json, cleaning_json, staff_json, has_issues, gps_status, created_at FROM inspection_logs WHERE flagship='verdun_mall' AND (room_id='L3_EAST' OR log_date=date('now','+2 hours')) ORDER BY id DESC LIMIT 6" > out/rr.txt 2>&1 || true
+          npx -y wrangler@4 d1 execute abc-restroom-db --remote --json --file src/diag/rr.sql -y > out/rr.txt 2>&1 || true
       - uses: actions/checkout@v4
         with: { path: repo }
       - run: |
