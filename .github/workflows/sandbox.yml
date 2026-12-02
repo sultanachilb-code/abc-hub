@@ -51,7 +51,7 @@ jobs:
           # every table but the search index (rebuilt by the hub) and Cloudflare's own tables
           T=$($W d1 execute hub-db --remote --json --command "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'pol_fts%'" | node setup-sbx.js tables)
           $W d1 export hub-db --remote --output live.sql $T
-          $W d1 execute hub-db-sandbox --remote --file live.sql -y
+          node setup-sbx.js import live.sql "$SBX_ID"
           # nothing that reaches real people or devices: pushes, 2-step keys, Outlook connections, waiting emails, paired devices
           for t in push_subs user_2fa user_passkeys trusted_devices ms_tokens addin_tokens ms_queue gate_devices cc_devices; do
             $W d1 execute hub-db-sandbox --remote --command "DELETE FROM $t" -y >/dev/null 2>&1 || true
