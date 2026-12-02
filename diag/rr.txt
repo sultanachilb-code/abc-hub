@@ -1,37 +1,417 @@
 npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
-├ Checking if file needs uploading
-│
-├ 🌀 Uploading 51391d36-fab9-4028-b5ae-26990a1f9c3d.89f5a1c4571f8034.sql
-│ 🌀 Uploading complete.
-│
 [
   {
     "results": [
       {
-        "Total queries executed": 3,
-        "Rows read": 12,
-        "Rows written": 10,
-        "Database size (MB)": "19.14"
+        "room_id": "GF_EAST",
+        "room_name": "GF East",
+        "n": 52,
+        "last": "2026-12-02"
+      },
+      {
+        "room_id": "L1_CENTRAL",
+        "room_name": "L1 Central",
+        "n": 51,
+        "last": "2026-12-02"
+      },
+      {
+        "room_id": "L1_CENTRAL",
+        "room_name": "L1_CENTRAL",
+        "n": 2,
+        "last": "2026-11-26"
+      },
+      {
+        "room_id": "L2_CENTRAL",
+        "room_name": "L2 Central",
+        "n": 51,
+        "last": "2026-12-02"
+      },
+      {
+        "room_id": "L2_CENTRAL",
+        "room_name": "L2_CENTRAL",
+        "n": 1,
+        "last": "2026-11-22"
+      },
+      {
+        "room_id": "L3_CENTRAL",
+        "room_name": "L3 Central",
+        "n": 50,
+        "last": "2026-12-02"
+      },
+      {
+        "room_id": "L3_CENTRAL",
+        "room_name": "L3_CENTRAL",
+        "n": 1,
+        "last": "2026-11-24"
+      },
+      {
+        "room_id": "L3_EAST",
+        "room_name": "L3 East",
+        "n": 48,
+        "last": "2026-12-02"
+      },
+      {
+        "room_id": "L4_CENTRAL",
+        "room_name": "L4 Central",
+        "n": 50,
+        "last": "2026-12-02"
+      },
+      {
+        "room_id": "LG_CENTRAL",
+        "room_name": "LG Central",
+        "n": 53,
+        "last": "2026-12-02"
       }
     ],
     "success": true,
-    "finalBookmark": "00009327-00000010-00005135-ffcf5dca2bd603a43a8f1b5a4bcbdc40",
     "meta": {
       "served_by": "v3-prod",
       "served_by_region": "EEUR",
       "served_by_colo": "MXP",
       "served_by_primary": true,
       "timings": {
-        "sql_duration_ms": 2.0103
+        "sql_duration_ms": 7.1783
       },
-      "duration": 2.0103,
-      "changes": 2,
-      "last_row_id": 12702,
-      "changed_db": true,
-      "size_after": 19136512,
-      "rows_read": 12,
-      "rows_written": 10,
-      "num_tables": 5,
+      "duration": 7.1783,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 19165184,
+      "rows_read": 728,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  },
+  {
+    "results": [
+      {
+        "window_id": "W1",
+        "window_label": "Window 1",
+        "window_display": "10:00 – 11:00",
+        "n": 43
+      },
+      {
+        "window_id": "W2",
+        "window_label": "Window 2",
+        "window_display": "11:30 – 13:00",
+        "n": 15
+      },
+      {
+        "window_id": "W3",
+        "window_label": "Window 3",
+        "window_display": "13:30 – 15:00",
+        "n": 14
+      },
+      {
+        "window_id": "W4",
+        "window_label": "Window 4",
+        "window_display": "15:30 – 17:00",
+        "n": 22
+      },
+      {
+        "window_id": "W5",
+        "window_label": "Window 5",
+        "window_display": "17:30 – 19:00",
+        "n": 34
+      },
+      {
+        "window_id": "W6",
+        "window_label": "Window 6",
+        "window_display": "19:30 – 21:00",
+        "n": 18
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "EEUR",
+      "served_by_colo": "MXP",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.5592
+      },
+      "duration": 0.5592,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 19165184,
+      "rows_read": 292,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  },
+  {
+    "results": [
+      {
+        "id": 12642,
+        "room_id": "GF_EAST",
+        "log_time": "10:15",
+        "window_id": "W1",
+        "supervisor": "Mazen Hasan"
+      },
+      {
+        "id": 12647,
+        "room_id": "L3_CENTRAL",
+        "log_time": "10:46",
+        "window_id": "W1",
+        "supervisor": "Mazen Hasan"
+      },
+      {
+        "id": 12648,
+        "room_id": "LG_CENTRAL",
+        "log_time": "10:47",
+        "window_id": "W1",
+        "supervisor": "Mazen Hasan"
+      },
+      {
+        "id": 12649,
+        "room_id": "L4_CENTRAL",
+        "log_time": "10:50",
+        "window_id": "W1",
+        "supervisor": "Mazen Hasan"
+      },
+      {
+        "id": 12650,
+        "room_id": "L2_CENTRAL",
+        "log_time": "10:53",
+        "window_id": "W1",
+        "supervisor": "Mazen Hasan"
+      },
+      {
+        "id": 12651,
+        "room_id": "L1_CENTRAL",
+        "log_time": "10:55",
+        "window_id": "W1",
+        "supervisor": "Mazen Hasan"
+      },
+      {
+        "id": 12652,
+        "room_id": "L3_EAST",
+        "log_time": "10:58",
+        "window_id": "W1",
+        "supervisor": "Mazen Hasan"
+      },
+      {
+        "id": 12672,
+        "room_id": "L3_EAST",
+        "log_time": "14:34",
+        "window_id": "W3",
+        "supervisor": "Mohamad Otari"
+      },
+      {
+        "id": 12673,
+        "room_id": "L4_CENTRAL",
+        "log_time": "14:49",
+        "window_id": "W3",
+        "supervisor": "Mohamad Otari"
+      },
+      {
+        "id": 12674,
+        "room_id": "L3_CENTRAL",
+        "log_time": "14:53",
+        "window_id": "W3",
+        "supervisor": "Mohamad Otari"
+      },
+      {
+        "id": 12675,
+        "room_id": "L2_CENTRAL",
+        "log_time": "14:54",
+        "window_id": "W3",
+        "supervisor": "Mazen Hasan"
+      },
+      {
+        "id": 12676,
+        "room_id": "L1_CENTRAL",
+        "log_time": "14:55",
+        "window_id": "W3",
+        "supervisor": "Mazen Hasan"
+      },
+      {
+        "id": 12677,
+        "room_id": "LG_CENTRAL",
+        "log_time": "14:56",
+        "window_id": "W3",
+        "supervisor": "Mohamad Otari"
+      },
+      {
+        "id": 12678,
+        "room_id": "GF_EAST",
+        "log_time": "14:59",
+        "window_id": "W3",
+        "supervisor": "Mohamad Otari"
+      },
+      {
+        "id": 12691,
+        "room_id": "GF_EAST",
+        "log_time": "17:05",
+        "window_id": "W5",
+        "supervisor": "Khaled"
+      },
+      {
+        "id": 12696,
+        "room_id": "L1_CENTRAL",
+        "log_time": "17:20",
+        "window_id": "W5",
+        "supervisor": "Khaled"
+      },
+      {
+        "id": 12698,
+        "room_id": "L2_CENTRAL",
+        "log_time": "17:29",
+        "window_id": "W5",
+        "supervisor": "SA"
+      },
+      {
+        "id": 12699,
+        "room_id": "L3_CENTRAL",
+        "log_time": "17:31",
+        "window_id": "W5",
+        "supervisor": "Khaled"
+      },
+      {
+        "id": 12700,
+        "room_id": "L3_EAST",
+        "log_time": "17:33",
+        "window_id": "W5",
+        "supervisor": "Sultan Al Achi"
+      },
+      {
+        "id": 12701,
+        "room_id": "LG_CENTRAL",
+        "log_time": "17:34",
+        "window_id": "W5",
+        "supervisor": "KK"
+      },
+      {
+        "id": 12702,
+        "room_id": "L4_CENTRAL",
+        "log_time": "17:34",
+        "window_id": "W5",
+        "supervisor": "KK"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "EEUR",
+      "served_by_colo": "MXP",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.1427
+      },
+      "duration": 0.1427,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 19165184,
+      "rows_read": 21,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  },
+  {
+    "results": [
+      {
+        "room_id": "L2_CENTRAL",
+        "room_name": "L2 Central",
+        "log_time": "20:20",
+        "window_id": "W6",
+        "supervisor": "Rb"
+      },
+      {
+        "room_id": "LG_CENTRAL",
+        "room_name": "LG Central",
+        "log_time": "20:08",
+        "window_id": "W6",
+        "supervisor": "Rb"
+      },
+      {
+        "room_id": "GF_EAST",
+        "room_name": "GF East",
+        "log_time": "20:05",
+        "window_id": "W6",
+        "supervisor": "Rb"
+      },
+      {
+        "room_id": "L1_CENTRAL",
+        "room_name": "L1 Central",
+        "log_time": "20:01",
+        "window_id": "W6",
+        "supervisor": "Rb"
+      },
+      {
+        "room_id": "L4_CENTRAL",
+        "room_name": "L4 Central",
+        "log_time": "19:57",
+        "window_id": "W6",
+        "supervisor": "Rb"
+      },
+      {
+        "room_id": "L3_CENTRAL",
+        "room_name": "L3 Central",
+        "log_time": "19:53",
+        "window_id": "W6",
+        "supervisor": "Rb"
+      },
+      {
+        "room_id": "LG_CENTRAL",
+        "room_name": "LG Central",
+        "log_time": "19:50",
+        "window_id": "W6",
+        "supervisor": "Khaled"
+      },
+      {
+        "room_id": "GF_EAST",
+        "room_name": "GF East",
+        "log_time": "19:47",
+        "window_id": "W6",
+        "supervisor": "Khaled"
+      },
+      {
+        "room_id": "L1_CENTRAL",
+        "room_name": "L1 Central",
+        "log_time": "19:45",
+        "window_id": "W6",
+        "supervisor": "Khaled"
+      },
+      {
+        "room_id": "L2_CENTRAL",
+        "room_name": "L2 Central",
+        "log_time": "19:43",
+        "window_id": "W6",
+        "supervisor": "Khaled"
+      },
+      {
+        "room_id": "L3_CENTRAL",
+        "room_name": "L3 Central",
+        "log_time": "19:42",
+        "window_id": "W6",
+        "supervisor": "Khaled"
+      },
+      {
+        "room_id": "L3_EAST",
+        "room_name": "L3 East",
+        "log_time": "19:40",
+        "window_id": "W6",
+        "supervisor": "Khaled"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "EEUR",
+      "served_by_colo": "MXP",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 49.0733
+      },
+      "duration": 49.0733,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 19165184,
+      "rows_read": 4936,
+      "rows_written": 0,
       "total_attempts": 1
     }
   }
