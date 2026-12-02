@@ -15,9 +15,9 @@ jobs:
         with: { path: src }
       - run: |
           mkdir out
-          for D in hub-db abc-restroom-db abc-incidents; do
-            npx -y wrangler@4 d1 execute $D --remote --json --command "$(cat src/diag/q-$D.sql)" > out/r-$D.json 2> out/r-$D.err || true
-          done
+          H=https://operations-hub-sandbox.sultanachi-lb-61f.workers.dev
+          { curl -s -o /dev/null -w "home %{http_code}\n" $H/ ; curl -s -w " session %{http_code}\n" $H/api/session ; curl -s -o /dev/null -w "tools %{http_code}\n" $H/tools/admin ;
+            npx -y wrangler@4 d1 execute hub-db-sandbox --remote --json --command "SELECT (SELECT COUNT(*) FROM users) u, (SELECT COUNT(*) FROM push_subs) p, (SELECT COUNT(*) FROM ms_tokens) m, (SELECT COUNT(*) FROM layout_images) li, (SELECT v FROM meta WHERE k='sandbox:copied') c" ; } > out/sbx.txt 2>&1 || true
       - uses: actions/checkout@v4
         with: { path: repo }
       - run: |
