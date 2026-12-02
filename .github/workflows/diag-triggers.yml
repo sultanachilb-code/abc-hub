@@ -15,7 +15,10 @@ jobs:
         with: { path: src }
       - run: |
           mkdir out
-          npx -y wrangler@4 d1 execute abc-restroom-db --remote --json --file src/diag/rr.sql -y > out/rr.txt 2>&1 || true
+          npx -y wrangler@4 d1 list --json > out/d1.json 2>/dev/null || true
+          D=$(date -u +%Y-%m-%d)
+          Q='{"query":"query($a:String!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){d1AnalyticsAdaptiveGroups(limit:50,filter:{date_geq:$d}){sum{readQueries writeQueries rowsRead rowsWritten} dimensions{databaseId date}}}}}","variables":{"a":"61f649b35159d4a26df7dde3c09a91dd","d":"'$D'"}}'
+          curl -s https://api.cloudflare.com/client/v4/graphql -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" -d "$Q" > out/d1use.json || true
       - uses: actions/checkout@v4
         with: { path: repo }
       - run: |
