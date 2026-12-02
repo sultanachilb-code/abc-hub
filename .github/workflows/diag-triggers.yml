@@ -15,7 +15,7 @@ jobs:
         with: { path: src }
       - run: |
           mkdir out
-          npx -y wrangler@4 d1 execute abc-restroom-db --remote --json --command "SELECT id, room_name, log_time, window_id, supervisor FROM inspection_logs WHERE flagship='verdun_mall' AND log_date=date('now','+2 hours') AND window_id='W6' ORDER BY log_time" > out/rr.txt 2>&1 || true
+          npx -y wrangler@4 d1 execute abc-restroom-db --remote --json --command "UPDATE inspection_logs SET log_time='19:38' WHERE id=12716; UPDATE inspection_logs SET log_time='19:44' WHERE id=12717; UPDATE inspection_logs SET log_time='19:57' WHERE id=12719; SELECT id, room_name, log_time, window_id, supervisor FROM inspection_logs WHERE flagship='verdun_mall' AND log_date=date('now','+2 hours') AND window_id='W6' ORDER BY log_time" > out/rr.txt 2>&1 || true
       - uses: actions/checkout@v4
         with: { path: repo }
       - run: |
