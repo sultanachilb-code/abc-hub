@@ -29,3 +29,10 @@ Admin → ⚙ Brief settings: a checkbox matrix (item × title), stored in `meta
 ## API
 `GET /api/brief/role?as=&site=&period=today|7d|month` · `GET|POST /api/brief/settings` (admin). Code: `modules/rolebrief.js`.
 Incidents and restroom figures come from the read-only D1 bindings (INC_DB, RR_DB); snaglist via its API connector.
+
+## Brief filters — flagships and date range (Dec 2026)
+For people with more than one flagship (Property Advisor, Mall Director, CDSO, Admin preview), the KPI brief has two drop-downs instead of the flagship select and Today / 7 days / Month buttons:
+- **Flagships** — "All flagships" or tick any of the person's flagships → Apply. The KPI table shows only the ticked columns; the title reads "All flagships", the flagship's name, or "3 flagships". One ticked flagship also drives the page's tiles.
+- **Date range** — shortcuts Today · Yesterday · 7 days · This month · Last month, or From–To (up to 12 months, not after today) → Apply. ▲▼ compare with the period of the same length just before.
+- Both choices are remembered on the device (`hub.briefKs`, `hub.briefPeriod`).
+API: `GET /api/brief/role?…&period=today|7d|month|YYYY-MM-DD_YYYY-MM-DD&ks=VRM,ACM` (`cleanPeriod` in modules/rolebrief.js). Cleaning compliance shows "—" for ranges over 62 days (one look-up per day).

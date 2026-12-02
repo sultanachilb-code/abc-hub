@@ -213,7 +213,20 @@ async function rrDay(env, site, day) {
 }
 
 /* ================= KPI brief: several flagships, a period ================= */
+/* Period (Dec 2026): today | 7d | month, or a chosen range "YYYY-MM-DD_YYYY-MM-DD" (From–To, up to 12 months, never after today) */
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const fmtD = (x, y) => `${Number(x.slice(8))} ${MON[Number(x.slice(5, 7)) - 1]}${y ? " " + x.slice(0, 4) : ""}`;
+export function cleanPeriod(v, today) {
+  if (["today", "7d", "month"].includes(v)) return v;
+  const m = /^(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/.exec(String(v || ""));
+  if (!m || isNaN(Date.parse(m[1])) || isNaN(Date.parse(m[2]))) return "";
+  let to = m[2] > today ? today : m[2], from = m[1] > to ? to : m[1];
+  if (Date.parse(to) - Date.parse(from) > 365 * 864e5) from = dayAdd(to, -365);
+  return `${from}_${to}`;
+}
 function rangeOf(period, day) {
+  const c = /^(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/.exec(period || "");
+  if (c) return { from: c[1], to: c[2], custom: true, label: c[1] === c[2] ? fmtD(c[1], true) : `${fmtD(c[1], c[1].slice(0, 4) !== c[2].slice(0, 4))} – ${fmtD(c[2], true)}` };
   if (period === "today") return { from: day, to: day, label: "Today" };
   if (period === "7d") return { from: dayAdd(day, -6), to: day, label: "Last 7 days" };
   return { from: day.slice(0, 8) + "01", to: day, label: "Month to date" };
@@ -267,6 +280,7 @@ async function mf48(env, site, from, to) {
 }
 async function cleaningPct(env, site, from, to, d) {
   if (!d.ccDay) return null;
+  if (daysIn(from, to).length > 62) return null;   // one look-up per day: long ranges show "—"
   const has = await one(env.DB.prepare("SELECT COUNT(*) AS n FROM cc_jobs WHERE site = ? AND day BETWEEN ? AND ?").bind(site, from, to));
   if (!has || !has.n) return null;   // the cleaner app is not used at this flagship in this period
   let done = 0, due = 0;
@@ -366,13 +380,15 @@ export async function roleBriefRoute(env, p, method, b, url, d) {
   /* Performance Dashboard → Flagship status (Nov 2026): every KPI for every flagship of the person, in one table (as the Property Advisor's KPI table) */
   if (p === "brief/kpi") {
     if (!["ADMIN", "ADVISOR", "DIRECTOR", "CDSO"].includes(me.role)) throw err("Flagship status is for leadership", 403);
-    const per = ["today", "7d", "month"].includes(url.searchParams.get("period")) ? url.searchParams.get("period") : "month";
+    const per = cleanPeriod(url.searchParams.get("period"), d.today()) || "month";
     return kpiBrief(env, d.sitesOf(me), per, d, allOn(KPI_ITEMS));
   }
   if (p !== "brief/role") throw err("Unknown request", 404);
   let aud = audienceOf(me);
   const q = k => url.searchParams.get(k) || "";
   const mine = d.sitesOf(me);
+  /* Flagship filter (Dec 2026): ks = the flagships ticked in the brief (empty = all of the person's flagships) */
+  const pick = list => { const ks = q("ks").split(",").filter(x => list.includes(x)); return ks.length ? list.filter(x => ks.includes(x)) : list; };
   /* Landing pages (Nov 2026): the position's page built in Admin Control → Landing pages */
   const OLD = { manager: "MM", advisor: "ADVISOR", director: "DIRECTOR", cdso: "CDSO" };
   const asKey = me.role === "ADMIN" ? (LP_POSITIONS[q("as")] ? q("as") : OLD[q("as")] || "ADVISOR") : lpKeyOf(me);
@@ -382,8 +398,8 @@ export async function roleBriefRoute(env, p, method, b, url, d) {
     const lpSites = me.role === "ADMIN" ? (asKey === "DIRECTOR" ? MALL_SITES : asKey === "CDSO" ? DS_SITES : mine) : mine;
     const site = lpSites.includes(q("site")) ? q("site") : (me.site_code && lpSites.includes(me.site_code) ? me.site_code : lpSites[0]);
     if (!site) return { kind: "none" };
-    const period = ["today", "7d", "month"].includes(q("period")) ? q("period") : "";
-    const kpiSites = me.role === "ADMIN" && ["MM", "OM", "SMS", "MS", "MO", "SEC", "SECM"].includes(asKey) ? [site] : lpSites;
+    const period = cleanPeriod(q("period"), d.today());
+    const kpiSites = me.role === "ADMIN" && ["MM", "OM", "SMS", "MS", "MO", "SEC", "SECM"].includes(asKey) ? [site] : pick(lpSites);
     return { audience: asKey, as: asKey, sites: lpSites.length > 1 ? lpSites : [],
       ...(await landingData(env, layout, { key: asKey, site, sites: kpiSites, period, d, allows: app => d.allows(fake, app) })) };
   }
@@ -396,8 +412,8 @@ export async function roleBriefRoute(env, p, method, b, url, d) {
   /* real users: the flagships ticked on their account (Admin → users). Admin "Preview as": the usual flagships of that position */
   const sites = me.role === "ADMIN" && aud !== "advisor" ? POS_SITES[aud].filter(s => mine.includes(s)) : mine;
   if (!sites.length) return { kind: "none" };
-  const period = ["today", "7d", "month"].includes(q("period")) ? q("period") : "month";
-  return { audience: aud, ...(await kpiBrief(env, sites, period, d, cfgAll[aud])) };
+  const period = cleanPeriod(q("period"), d.today()) || "month";
+  return { audience: aud, choices: sites, ...(await kpiBrief(env, pick(sites), period, d, cfgAll[aud])) };
 }
 
 /* ---------- for ABCON (modules/aidata.js): the KPI values of one flagship over any period ---------- */
