@@ -4541,5 +4541,9 @@ ol.abx-l{counter-reset:n}ol.abx-l li{display:flex;gap:8px;counter-increment:n}ol
   addEventListener("message", ev => { if (ev.origin === location.origin && ev.data && ev.data.type === "emergency-ack") check(); });
 })();
 </script>
+<script>/* Sandbox (Dec 2026): the test copy of the hub shows a ribbon */
+if (/sandbox/i.test(location.hostname)) addEventListener("DOMContentLoaded", () => { const d = document.createElement("div"); d.id = "sbxRibbon"; d.textContent = "SANDBOX · test copy — emails go to the test inbox only";
+  d.style.cssText = "position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:99999;background:#F0B44C;color:#3D2600;font:800 11px/1 system-ui,Arial;letter-spacing:.04em;padding:6px 12px;border-radius:99px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.18)"; document.body.appendChild(d); });
+</script>
 </body>
 </html>

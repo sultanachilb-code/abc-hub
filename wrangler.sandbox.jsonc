@@ -1,0 +1,26 @@
+{
+  /* SANDBOX — the test copy of the hub (docs/FEATURE-sandbox.md). Deployed by .github/workflows/sandbox.yml from the branch "sandbox".
+     Own database (hub-db-sandbox, a copy of the live data) and own files bucket. Emails go to one test inbox (secret SANDBOX_MAIL_TO),
+     pushes / calls are off, the report mailbox and Restroom emails are left to the live hub (modules/sandbox.js).
+     __SANDBOX_DB_ID__ is filled in by the workflow. */
+  "name": "operations-hub-sandbox",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-01",
+  "assets": { "directory": "./", "binding": "ASSETS" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "hub-db-sandbox", "database_id": "__SANDBOX_DB_ID__" },
+    /* the other systems' live databases — the hub only reads them (the Restroom email queue is skipped in the sandbox) */
+    { "binding": "INC_DB", "database_name": "abc-incidents", "database_id": "61054354-17c3-4dfa-8658-be538e364003" },
+    { "binding": "RR_DB", "database_name": "abc-restroom-db", "database_id": "51391d36-fab9-4028-b5ae-26990a1f9c3d" }
+  ],
+  "r2_buckets": [ { "binding": "FILES", "bucket_name": "abc-hub-files-sandbox" } ],
+  "services": [
+    { "binding": "INCIDENTS", "service": "abc-incident-system" },
+    { "binding": "RESTROOM", "service": "abc-restroom-report" }
+  ],
+  "vars": { "SANDBOX": "1", "MAIL_RELAY_URL": "", "CLEANER_SHEET_URL": "" },
+  "ai": { "binding": "AI" },
+  "triggers": { "crons": ["*/2 * * * *"] },
+  "durable_objects": { "bindings": [ { "name": "PAGER", "class_name": "EmergencyPager" }, { "name": "PHONE", "class_name": "PhoneHub" } ] },
+  "migrations": [ { "tag": "v1-emergency-pager", "new_sqlite_classes": ["EmergencyPager"] }, { "tag": "v2-hub-phone", "new_sqlite_classes": ["PhoneHub"] } ]
+}

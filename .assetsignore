@@ -25,3 +25,9 @@ cleaning-worker/**
 # Head Office board: deployed as its own worker (head-office/), never served by the hub
 head-office
 head-office/**
+
+# Sandbox (docs/FEATURE-sandbox.md): configs and workflow helper are never served
+wrangler.sandbox.jsonc
+wrangler.sandbox.run.jsonc
+setup-sbx.js
+live.sql

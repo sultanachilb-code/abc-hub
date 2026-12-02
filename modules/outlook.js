@@ -1,3 +1,4 @@
+import { sandboxMail } from "./sandbox.js";   // test copy of the hub: one test inbox (Dec 2026)
 /* =====================================================================
    OUTLOOK SENDING (Microsoft Graph, delegated) — Oct 2026 — docs/FEATURE-outlook-send.md
    Each hub user connects their own Outlook once (Profile → Outlook → "Send from my Outlook"):
@@ -103,6 +104,7 @@ const addr = list => [...new Set((Array.isArray(list) ? list : [list]).flatMap(x
   .slice(0, 400).map(address => ({ emailAddress: { address } }));
 /* one email through Graph as `email`. → { ok } | { ok:false, error, retry, notConnected } */
 async function graphSend(env, email, m) {
+  m = sandboxMail(env, m); if (!m) return { ok: false, error: "Sandbox: emails are off until a test inbox is set (SANDBOX_MAIL_TO)" };   // sandbox: one test inbox
   let tok;
   try { tok = await accessFor(env, email); } catch (e) { return { ok: false, error: e.message, retry: true }; }
   if (!tok) return { ok: false, error: "Outlook not connected", notConnected: true };

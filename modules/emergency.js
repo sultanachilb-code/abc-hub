@@ -127,6 +127,7 @@ async function placeCall(env, to, e, siteName) {
   const say = `Emergency at ${siteName || e.site}. ${e.type}. ${e.location}. ${e.note || ""} Open the ABC Property Hub and tap I am on it.`;
   const twiml = `<Response><Pause length="1"/><Say voice="alice" language="en-GB" loop="3">${xml(say)}</Say></Response>`;
   const body = new URLSearchParams({ To: to, From: env.TWILIO_FROM, Twiml: twiml, Timeout: "40" });
+  if (String(env.SANDBOX || "") === "1") return { ok: false, error: "Sandbox: no phone calls" };
   const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_SID}/Calls.json`, { method: "POST", body,
     headers: { authorization: "Basic " + btoa(`${env.TWILIO_SID}:${env.TWILIO_TOKEN}`), "content-type": "application/x-www-form-urlencoded" } });
   if (r.ok) return { ok: true };
