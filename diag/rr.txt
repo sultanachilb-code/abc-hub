@@ -1,0 +1,121 @@
+npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+[
+  {
+    "results": [
+      {
+        "id": 12699,
+        "room_id": "L3_CENTRAL",
+        "room_name": "L3 Central",
+        "log_date": "2026-12-02",
+        "log_time": "17:31",
+        "window_id": "W5",
+        "supervisor": "Khaled",
+        "role": "ops",
+        "equipment_json": "{\"TAP\":\"OK\",\"SIPHON\":\"OK\",\"URINAL\":\"OK\",\"LAVATORY\":\"OK\",\"LAVATORY MIXER\":\"OK\",\"SOAP DISPENSER\":\"OK\",\"HAND DRYER\":\"OK\",\"TOWEL BOX\":\"OK\",\"HOOK\":\"OK\",\"DOOR\":\"OK\",\"LIGHT\":\"OK\",\"TILE\":\"OK\",\"JANITOR\":\"OK\"}",
+        "cleaning_json": "{\"FLOOR\":\"OK\",\"MIRROR\":\"OK\",\"TOILET\":\"OK\",\"LAVATORY\":\"OK\",\"DUST BIN\":\"OK\"}",
+        "staff_json": "{\"AVAILABLE\":\"OK\",\"WEARING COSTUME\":\"OK\",\"SHOES POLISHED, NO SLIPPERS\":\"OK\",\"HAIR IS WELL DRESSED\":\"OK\"}",
+        "has_issues": 0,
+        "gps_status": "obtained",
+        "created_at": "2026-12-02T15:31:29.675Z"
+      },
+      {
+        "id": 12698,
+        "room_id": "L2_CENTRAL",
+        "room_name": "L2 Central",
+        "log_date": "2026-12-02",
+        "log_time": "17:29",
+        "window_id": "W5",
+        "supervisor": "SA",
+        "role": "ops",
+        "equipment_json": "{\"TAP\":\"OK\",\"SIPHON\":\"OK\",\"URINAL\":\"OK\",\"LAVATORY\":\"OK\",\"LAVATORY MIXER\":\"OK\",\"SOAP DISPENSER\":\"OK\",\"HAND DRYER\":\"OK\",\"TOWEL BOX\":\"OK\",\"HOOK\":\"OK\",\"DOOR\":\"OK\",\"LIGHT\":\"OK\",\"TILE\":\"OK\",\"JANITOR\":\"OK\"}",
+        "cleaning_json": "{\"FLOOR\":\"OK\",\"MIRROR\":\"OK\",\"TOILET\":\"OK\",\"LAVATORY\":\"OK\",\"DUST BIN\":\"OK\"}",
+        "staff_json": "{\"AVAILABLE\":\"OK\",\"WEARING COSTUME\":\"OK\",\"SHOES POLISHED, NO SLIPPERS\":\"OK\",\"HAIR IS WELL DRESSED\":\"OK\"}",
+        "has_issues": 0,
+        "gps_status": "obtained",
+        "created_at": "2026-12-02T15:29:09.828Z"
+      },
+      {
+        "id": 12696,
+        "room_id": "L1_CENTRAL",
+        "room_name": "L1 Central",
+        "log_date": "2026-12-02",
+        "log_time": "17:20",
+        "window_id": "W5",
+        "supervisor": "Khaled",
+        "role": "ops",
+        "equipment_json": "{\"TAP\":\"OK\",\"SIPHON\":\"OK\",\"URINAL\":\"OK\",\"LAVATORY\":\"OK\",\"LAVATORY MIXER\":\"OK\",\"SOAP DISPENSER\":\"OK\",\"HAND DRYER\":\"OK\",\"TOWEL BOX\":\"OK\",\"HOOK\":\"OK\",\"DOOR\":\"OK\",\"LIGHT\":\"OK\",\"TILE\":\"OK\",\"JANITOR\":\"OK\"}",
+        "cleaning_json": "{\"FLOOR\":\"OK\",\"MIRROR\":\"OK\",\"TOILET\":\"OK\",\"LAVATORY\":\"OK\",\"DUST BIN\":\"OK\"}",
+        "staff_json": "{\"AVAILABLE\":\"OK\",\"WEARING COSTUME\":\"OK\",\"SHOES POLISHED, NO SLIPPERS\":\"OK\",\"HAIR IS WELL DRESSED\":\"OK\"}",
+        "has_issues": 0,
+        "gps_status": "obtained",
+        "created_at": "2026-12-02T15:20:30.207Z"
+      },
+      {
+        "id": 12691,
+        "room_id": "GF_EAST",
+        "room_name": "GF East",
+        "log_date": "2026-12-02",
+        "log_time": "17:05",
+        "window_id": "W5",
+        "supervisor": "Khaled",
+        "role": "ops",
+        "equipment_json": "{\"TAP\":\"OK\",\"SIPHON\":\"OK\",\"URINAL\":\"OK\",\"LAVATORY\":\"OK\",\"LAVATORY MIXER\":\"OK\",\"SOAP DISPENSER\":\"OK\",\"HAND DRYER\":\"OK\",\"TOWEL BOX\":\"OK\",\"HOOK\":\"OK\",\"DOOR\":\"OK\",\"LIGHT\":\"OK\",\"TILE\":\"OK\",\"JANITOR\":\"OK\"}",
+        "cleaning_json": "{\"FLOOR\":\"OK\",\"MIRROR\":\"OK\",\"TOILET\":\"OK\",\"LAVATORY\":\"OK\",\"DUST BIN\":\"OK\"}",
+        "staff_json": "{\"AVAILABLE\":\"OK\",\"WEARING COSTUME\":\"OK\",\"SHOES POLISHED, NO SLIPPERS\":\"OK\",\"HAIR IS WELL DRESSED\":\"OK\"}",
+        "has_issues": 0,
+        "gps_status": "obtained",
+        "created_at": "2026-12-02T15:05:22.264Z"
+      },
+      {
+        "id": 12678,
+        "room_id": "GF_EAST",
+        "room_name": "GF East",
+        "log_date": "2026-12-02",
+        "log_time": "14:59",
+        "window_id": "W3",
+        "supervisor": "Mohamad Otari",
+        "role": "ops",
+        "equipment_json": "{\"TAP\":\"OK\",\"SIPHON\":\"OK\",\"URINAL\":\"OK\",\"LAVATORY\":\"OK\",\"LAVATORY MIXER\":\"OK\",\"SOAP DISPENSER\":\"OK\",\"HAND DRYER\":\"OK\",\"TOWEL BOX\":\"OK\",\"HOOK\":\"OK\",\"DOOR\":\"OK\",\"LIGHT\":\"OK\",\"TILE\":\"OK\",\"JANITOR\":\"OK\"}",
+        "cleaning_json": "{\"FLOOR\":\"OK\",\"MIRROR\":\"OK\",\"TOILET\":\"OK\",\"LAVATORY\":\"OK\",\"DUST BIN\":\"OK\"}",
+        "staff_json": "{\"AVAILABLE\":\"OK\",\"WEARING COSTUME\":\"OK\",\"SHOES POLISHED, NO SLIPPERS\":\"OK\",\"HAIR IS WELL DRESSED\":\"OK\"}",
+        "has_issues": 0,
+        "gps_status": "obtained",
+        "created_at": "2026-12-02T12:59:05.110Z"
+      },
+      {
+        "id": 12677,
+        "room_id": "LG_CENTRAL",
+        "room_name": "LG Central",
+        "log_date": "2026-12-02",
+        "log_time": "14:56",
+        "window_id": "W3",
+        "supervisor": "Mohamad Otari",
+        "role": "ops",
+        "equipment_json": "{\"TAP\":\"OK\",\"SIPHON\":\"OK\",\"URINAL\":\"OK\",\"LAVATORY\":\"OK\",\"LAVATORY MIXER\":\"OK\",\"SOAP DISPENSER\":\"OK\",\"HAND DRYER\":\"OK\",\"TOWEL BOX\":\"OK\",\"HOOK\":\"OK\",\"DOOR\":\"OK\",\"LIGHT\":\"OK\",\"TILE\":\"OK\",\"JANITOR\":\"OK\"}",
+        "cleaning_json": "{\"FLOOR\":\"OK\",\"MIRROR\":\"OK\",\"TOILET\":\"OK\",\"LAVATORY\":\"OK\",\"DUST BIN\":\"OK\"}",
+        "staff_json": "{\"AVAILABLE\":\"OK\",\"WEARING COSTUME\":\"OK\",\"SHOES POLISHED, NO SLIPPERS\":\"OK\",\"HAIR IS WELL DRESSED\":\"OK\"}",
+        "has_issues": 0,
+        "gps_status": "obtained",
+        "created_at": "2026-12-02T12:56:05.076Z"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "EEUR",
+      "served_by_colo": "MXP",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 68.1892
+      },
+      "duration": 68.1892,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 19132416,
+      "rows_read": 4709,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]
