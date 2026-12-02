@@ -1,4 +1,5 @@
 import { GLA } from "./data/gla-data.js";
+import { isSandbox, sandboxMail } from "./modules/sandbox.js";   // test copy of the hub (Dec 2026) — docs/FEATURE-sandbox.md
 import { layoutsSchema, layoutsRoute, layoutsImage } from "./modules/layouts.js";   // Mall Layouts feature — see docs/FEATURE-layouts.md
 import { propertySchema, propertyRoute } from "./modules/property.js";   // Property Details feature — see docs/FEATURE-property-details.md
 import { remindersSchema, remindersRoute, remindersRun, reminderDone } from "./modules/reminders.js";   // Reminders feature — see docs/FEATURE-reminders.md
@@ -695,10 +696,10 @@ export default {
       await memoRun(env, { ...PM_DEPS, hour: beirutHour, raiseEvent }).catch(e => console.error("memo", e && e.message));   // Memo: automatic reminders
       await keyboxRun(env, { today: beirutToday, hour: beirutHour, raiseEvent }).catch(e => console.error("keybox", e && e.message));   // Key Box: late keys
       await followupRun(env, { today: beirutToday, hour: beirutHour, raiseEvent }).catch(e => console.error("followups", e && e.message));   // Follow-ups: reminders
-      await mbRun(env, MB_DEPS).catch(e => console.error("mailbox", e && e.message));   // Report mailbox: 07:00–08:00 import + 08:05 missing check
+      if (!isSandbox(env)) await mbRun(env, MB_DEPS).catch(e => console.error("mailbox", e && e.message));   // sandbox: the live report mailbox is not read   // Report mailbox: 07:00–08:00 import + 08:05 missing check
       await pushRun(env).catch(e => console.error("push", e && e.message));
       await chatRun(env).catch(e => console.error("chat", e && e.message));
-      await rrMailRun(env, { outlookSend: outlookSendG, notifyAdmins }).catch(e => console.error("rrmail", e && e.message));
+      if (!isSandbox(env)) await rrMailRun(env, { outlookSend: outlookSendG, notifyAdmins }).catch(e => console.error("rrmail", e && e.message));   // sandbox: Restroom emails stay with the live hub
       await lkAlertRun(env, { today: beirutToday, hour: beirutHour, SITES, notifyAdmins }).catch(e => console.error("lkalert", e && e.message));   // Portal: tenants not linked to the account hierarchy (daily, admins)
       await roRun(env, { ...RO_DEPS, outlookSend: outlookSendG, hubUrl: HUB_URL }).catch(e => console.error("rollout", e && e.message));   // Hub Training & Rollout: session reminders
       await rpRun(env, { SITES, siteName, sitesOf, today: beirutToday, hm: beirutHM, opsGroups, outlookSend: outlookSendG, hubUrl: HUB_URL }).catch(e => console.error("reports", e && e.message));   // Report builder: scheduled reports
@@ -1581,7 +1582,10 @@ async function notifyAdmins(env, title, body, tone = "warn") {
   const to = (results || []).map(u => u.email);
   if (to.length) await relay(env, { kind: "admin", to, subject: title, html: `<p style="font-family:Calibri,Arial">${escH(body)}</p>` });
 }
-async function relayScript(env, { to, cc = [], replyTo = "", subject, html, attachment = null }) {
+async function relayScript(env, m0) {
+  const m1 = sandboxMail(env, m0); if (!m1) return { ok: false, error: "Sandbox: emails are off until a test inbox is set (SANDBOX_MAIL_TO)" };   // sandbox: one test inbox
+  const { to, cc = [], replyTo = "", subject, html, attachment = null } = m1;
+  if (!env.MAIL_RELAY_URL) return { ok: false, error: "No mail relay" };
   try {
     const r = await fetch(env.MAIL_RELAY_URL, {
       method: "POST", redirect: "follow",
@@ -1790,6 +1794,7 @@ async function encryptPush(sub, text) {
   return cat(head, asPub, ct);
 }
 async function sendPush(env, sub, msg) {
+  if (isSandbox(env) && !/^Sign-in request/.test(String((msg && msg.title) || ""))) return { ok: false, sandbox: true };   // sandbox: no pushes but the user's own sign-in approval
   try {
     const r = await fetch(sub.endpoint, {
       method: "POST",

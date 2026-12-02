@@ -173,3 +173,12 @@ async function exportExcel(){
   addEventListener("pageshow", e => { if (e.persisted) go(); });
   addEventListener("online", go);
 })();
+
+/* Sandbox (Dec 2026): the test copy of the hub shows a ribbon on every page */
+(function () {
+  if (!/sandbox/i.test(location.hostname) || document.getElementById("sbxRibbon")) return;
+  const add = () => { if (document.getElementById("sbxRibbon")) return; const d = document.createElement("div"); d.id = "sbxRibbon"; d.textContent = "SANDBOX · test copy — emails go to the test inbox only";
+    d.style.cssText = "position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:99999;background:#F0B44C;color:#3D2600;font:800 11px/1 system-ui,Arial;letter-spacing:.04em;padding:6px 12px;border-radius:99px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.18)";
+    document.body.appendChild(d); };
+  document.body ? add() : addEventListener("DOMContentLoaded", add);
+})();
