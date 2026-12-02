@@ -15,9 +15,7 @@ jobs:
         with: { path: src }
       - run: |
           mkdir out
-          npx -y wrangler@4 d1 execute hub-db --remote --json --command "INSERT OR REPLACE INTO meta (k, v) VALUES ('diag:writecheck', datetime('now')); SELECT MAX(at) last_change FROM change_log; SELECT MAX(at) last_open FROM usage_log" > out/wc.txt 2>&1 || true
-          curl -s "https://api.cloudflare.com/client/v4/accounts/61f649b35159d4a26df7dde3c09a91dd/workers/account-settings" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" > out/acct.json || true
-          curl -s "https://api.cloudflare.com/client/v4/accounts/61f649b35159d4a26df7dde3c09a91dd/subscriptions" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" > out/subs.json || true
+          npx -y wrangler@4 d1 execute abc-restroom-db --remote --json --command "SELECT room_id, room_name, COUNT(*) n, MAX(log_date) last FROM inspection_logs WHERE flagship='verdun_mall' AND log_date >= date('now','-14 days') GROUP BY room_id, room_name ORDER BY room_id; SELECT window_id, window_label, window_display, COUNT(*) n FROM inspection_logs WHERE flagship='verdun_mall' AND log_date >= date('now','-7 days') GROUP BY 1,2,3; SELECT id, room_id, log_time, window_id, supervisor FROM inspection_logs WHERE flagship='verdun_mall' AND log_date=date('now','+2 hours') ORDER BY id; SELECT room_id, room_name, log_time, window_id, supervisor FROM inspection_logs WHERE flagship='verdun_mall' AND window_id='W6' ORDER BY id DESC LIMIT 12" > out/rr.txt 2>&1 || true
       - uses: actions/checkout@v4
         with: { path: repo }
       - run: |
