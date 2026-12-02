@@ -50,10 +50,11 @@ if (mode !== "import") {
         if (i >= v.length) break;
         if (v[i] === "'") { let o = ""; i++; for (; i < v.length; i++) { if (v[i] === "'") { if (v[i + 1] === "'") { o += "'"; i++; } else { i++; break; } } else o += v[i]; } vals.push(o); }
         else { let j = i; while (j < v.length && v[j] !== ",") j++; const t = v.slice(i, j).trim(); i = j;
-          if (/^NULL$/i.test(t)) vals.push(null); else if (/^X'/i.test(t)) { vals.push(null); console.log("::warning::a binary value was left empty"); } else vals.push(Number(t)); }
+          if (/^NULL$/i.test(t)) vals.push(null); else if (/^X'/i.test(t)) vals.push({ hex: t.slice(2, -1) }); else vals.push(Number(t)); }
       }
       const r = await fetch(API, { method: "POST", headers: { authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, "content-type": "application/json" },
-        body: JSON.stringify({ sql: `INSERT OR REPLACE INTO ${m[1]} ${cols} VALUES (${vals.map(() => "?").join(",")})`, params: vals }) });
+        body: JSON.stringify({ sql: `INSERT OR REPLACE INTO ${m[1]} ${cols} VALUES (${vals.map(x => x && x.hex !== undefined ? "unhex(?)" : "?").join(",")})`,   // pictures: sent as hex, turned back into bytes
+          params: vals.map(x => x && x.hex !== undefined ? x.hex : x) }) });
       const j = await r.json().catch(() => ({}));
       if (j.success) ok++; else { bad++; console.log("::warning::a long row was not copied: " + JSON.stringify(j.errors || j).slice(0, 200)); }
     }
