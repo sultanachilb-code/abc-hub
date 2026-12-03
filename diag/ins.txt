@@ -1,0 +1,37 @@
+├ Checking if file needs uploading
+│
+├ 🌀 Uploading 51391d36-fab9-4028-b5ae-26990a1f9c3d.dd0c15a221939b5c.sql
+│ 🌀 Uploading complete.
+│
+[
+  {
+    "results": [
+      {
+        "Total queries executed": 7,
+        "Rows read": 22,
+        "Rows written": 35,
+        "Database size (MB)": "19.35"
+      }
+    ],
+    "success": true,
+    "finalBookmark": "00009522-00000008-00005136-17b80b54d555bddc0a0dfd1508da9531",
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "EEUR",
+      "served_by_colo": "MXP",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 5.0193
+      },
+      "duration": 5.0193,
+      "changes": 7,
+      "last_row_id": 12769,
+      "changed_db": true,
+      "size_after": 19353600,
+      "rows_read": 22,
+      "rows_written": 35,
+      "num_tables": 5,
+      "total_attempts": 1
+    }
+  }
+]
