@@ -266,7 +266,7 @@ svg .b25{fill:var(--py)} svg .b26{fill:var(--accent)}
   <div class="dtabs" id="dTabs" role="tablist"></div>
   <div class="dbody" id="dBody"></div>
 </aside>
-<script src="/tools/exec-sales.js"></script>
+<script src="/tools/exec-sales.js?v=2612"></script>
 <script>
 (function(){
 'use strict';
@@ -319,8 +319,10 @@ var T={
   contracts:{cols:[col('floor','Floor'),col('tenant','Tenant'),col('contract','Contract opening (dd/mm/yyyy)'),col('exp','Expected opening (dd/mm/yyyy)')]},
   footfall:{cols:[col('month','Month'),col('ff25','Footfall – prior year','num'),col('ff26','Footfall – current year','num'),col('s25','Sales – prior year (optional)','num'),col('s26','Sales – current year (optional)','num'),col('sales','Sales % (auto if sales entered)','pct')]},
   decline:{cols:[col('tenant','Tenant'),col('drop','Sales drop (YTD)','num')]},
+  declineN:{cols:[col('tenant','Tenant'),col('drop','Sales drop (YTD)','num')]},
   groups:{cols:[col('group','Group / tenant'),col('s25','Sales – prior year','num'),col('s26','Sales – current year','num')]},
-  newt:{cols:[col('tenant','Tenant'),col('space','Space (sqm)','num'),col('ann','Annualized sales / sqm','num')]},
+  groupsN:{cols:[col('group','Group / tenant'),col('s25','Sales – prior year','num'),col('s26','Sales – current year','num')]},
+  newt:{cols:[col('tenant','Tenant'),col('first','First sales (month)'),col('months','Months traded','num'),col('space','Space (sqm)','num'),col('ann','Annualized sales / sqm','num')]},
   low:{cols:[col('tenant','Tenant'),col('s25','Sales – prior year','num'),col('s26','Sales – current year','num'),col('ann','Annualized sales / sqm','num')]},
   capex:{cols:[col('project','Project'),col('bgt','Annual budget','num'),col('deadline','Deadline'),col('status','Status','sel'),col('comment','Comment')]}
 };
@@ -349,12 +351,15 @@ var EDIT=[
     {salesPanel:true},
     {tbl:'footfall',l:'Footfall and sales by month',h:'Enter prior and current year – every % is calculated. If you also enter monthly sales for both years, the sales % is calculated too (the manual % is only a fallback). Leave future months empty.'},
     {row:[{f:'salesTotal',l:'Total sales % – manual fallback (auto if monthly sales entered)'},{f:'salesLfl',l:'LFL sales % – manual fallback (auto from first row of groups table)'}]},
-    {tbl:'groups',l:'YTD mall performance & groups',h:'First row = the mall total (LFL). Change %, drop and contribution are calculated; the remainder shows as "All other tenants".'},
-    {f:'declineBase',l:'Property sales drop (required – contribution % is calculated against this number)'},
+    {tbl:'groups',l:'YTD mall performance & groups — LFL',h:'First row = the property total (LFL, mall + DS). DS includes the DS Rent line of the sales file. Change %, drop and contribution are calculated; the remainder shows as "All other tenants".'},
+    {tbl:'groupsN',l:'YTD mall performance & groups — NLFL',h:'Same table for the tenants that are not like for like (opened or closed during the two periods).'},
+    {f:'declineBase',l:'Property LFL sales drop (contribution % of the LFL table is calculated against this number)'},
+    {f:'declineBaseN',l:'Property NLFL sales drop (contribution % of the NLFL table)'},
     {f:'declineTitle',l:'Decline table title'},
-    {tbl:'decline',l:'YTD top contributors to sales decline',h:'Filled from the sales file (the 14 largest drops). Contribution % is calculated for you.'},
-    {tbl:'newt',l:'New tenant performance YTD'},
-    {tbl:'low',l:'Low performing tenants YTD',h:'Sorted automatically by lowest sales / sqm; the bottom 10 are shown.'},
+    {tbl:'decline',l:'YTD top contributors to sales decline — LFL',h:'Filled from the sales file (the 14 largest drops among LFL tenants). Contribution % is calculated for you.'},
+    {tbl:'declineN',l:'YTD top contributors to sales decline — NLFL',h:'The 14 largest drops among tenants that are not like for like.'},
+    {tbl:'newt',l:'New tenant performance YTD',h:'First sales = the first month with sales in the file; annualised sales / sqm = sales ÷ months traded × 12 ÷ space.'},
+    {tbl:'low',l:'Low performing tenants YTD',h:'Tenants with no sales in the last month of the file are treated as closed and left out. Sorted by lowest sales / sqm; the bottom 10 are shown.'},
     {f:'salesNote',l:'Sales commentary (appears in report — not saved, write it before exporting)',t:'text'},
     {f:'salesGroups',l:'Retail groups to show in the groups table (one per line — saved; empty = Azadea, Aishti, Pearl Brands, Retail Group)',t:'text'}
   ]},
@@ -372,7 +377,7 @@ var EDIT=[
 var MALLS=[];                    /* the flagships this person can see */
 var SAVED=['prepared','currency','highlights','occNote','leaseNote','capexNote','qcPrevLabel','qcPrev','qcCurLabel','qcCur','qcNote','salesGroups'];
 /* sales: kept in this page only — never in SAVED, never sent */
-var LOCALF=['salesTotal','salesLfl','declineBase','declineTitle','salesNote'],LOCALT=['decline','groups','newt','low'];
+var LOCALF=['salesTotal','salesLfl','declineBase','declineBaseN','declineTitle','salesNote'],LOCALT=['decline','declineN','groups','groupsN','newt','low'];
 var LOCAL=null;   /* { file, D, bySite:{site:{...}} } — the sales workbook, in memory only */
 var state={current:'',period:'',malls:{}},AUTO={},META={};
 function M(){return state.malls[state.current]}
@@ -589,21 +594,17 @@ addEventListener('beforeunload',function(e){if(LOCAL){e.preventDefault();e.retur
 /* extra tables that only exist with the sales file: vs last year / budget / base year, categories, cinema & parking */
 function localBlocks(m,y){
   var r=m._sales;if(!r)return '';
-  var h='',v=r.vs,pc=function(a,b){return b>0?(a/b-1)*100:NaN},by=r.baseYear;
-  function line(l,cur,prev,cb,bud,cB,base){var a=pc(cur,prev),b=pc(cb,bud),c=by?(base>0?cB/base*100:NaN):NaN;
-    return '<tr><td><b>'+esc(l)+'</b></td><td class="r">'+fmt(cur)+'</td><td class="r">'+fmt(prev)+'</td><td class="r '+cls(a)+'"><b>'+fpct(a,1,true)+'</b></td><td class="r">'+fmt(bud)+'</td><td class="r '+cls(b)+'"><b>'+fpct(b,1,true)+'</b></td>'+(by?'<td class="r">'+fmt(base)+'</td><td class="r"><b>'+fpct(c,0)+'</b></td>':'')+'</tr>'}
-  h+='<h3>YTD sales vs last year, budget'+(by?' and '+by:'')+' <small style="font-weight:400;color:var(--muted)">(to '+MN[r.months-1]+')</small></h3><div class="tw keep"><table class="t"><thead><tr><th></th><th class="r">'+y+'</th><th class="r">'+(y-1)+'</th><th class="r">vs '+(y-1)+'</th><th class="r">Budget '+y+'</th><th class="r">vs Budget</th>'+(by?'<th class="r">'+by+'</th><th class="r">'+y+' / '+by+'</th>':'')+'</tr></thead><tbody>'+
-    line('All tenants',v.all.cur,v.all.prev,v.all.cur,v.all.bud,v.all.cur,v.all.base)+
-    line('Like for like',v.lfl.cur,v.lfl.prev,v.lfl.curB,v.lfl.bud,v.lfl.curBase,v.lfl.base)+
-    '</tbody></table></div><div class="foot">Like for like = the tenants trading in both periods of each comparison (the LFL flags of the sales file).</div>';
-  if(r.cats&&r.cats.length){
-    h+='<h3>Sales by category YTD</h3><div class="tw"><table class="t"><thead><tr><th>Category</th><th class="r">'+(y-1)+'</th><th class="r">'+y+'</th><th class="r">'+String(y).slice(2)+' vs '+String(y-1).slice(2)+'</th><th class="r">Share</th></tr></thead><tbody>'+
-      r.cats.map(function(c){var a=pc(c.cur,c.prev);return '<tr><td><b>'+esc(c.cat)+'</b></td><td class="r">'+fmt(c.prev)+'</td><td class="r">'+fmt(c.cur)+'</td><td class="r '+cls(a)+'">'+fpct(a,0,true)+'</td><td class="r">'+fpct(c.share,0)+'</td></tr>'}).join('')+'</tbody></table></div>';
+  var h='',v=r.vs,pc=function(a,b){return b>0?(a/b-1)*100:NaN};
+  function line(l,cur,prev){var a=pc(cur,prev);return '<tr><td><b>'+esc(l)+'</b></td><td class="r">'+fmt(cur)+'</td><td class="r">'+fmt(prev)+'</td><td class="r '+cls(a)+'"><b>'+fpct(a,1,true)+'</b></td></tr>'}
+  h+='<h3>YTD sales vs last year <small style="font-weight:400;color:var(--muted)">(to '+MN[r.months-1]+')</small></h3><div class="tw keep"><table class="t"><thead><tr><th></th><th class="r">'+y+'</th><th class="r">'+(y-1)+'</th><th class="r">vs '+(y-1)+'</th></tr></thead><tbody>'+
+    line('All tenants',v.all.cur,v.all.prev)+line('Like for like (LFL)',v.lfl.cur,v.lfl.prev)+(v.nlfl?line('Not like for like (NLFL)',v.nlfl.cur,v.nlfl.prev):'')+
+    '</tbody></table></div><div class="foot">Like for like = the tenants trading in both years (the "Vs. LY LFL" flag of the sales file); NLFL = all the others.</div>';
+  function cats(list,tag){
+    if(!list||!list.length)return '';
+    return '<h3>Sales by category YTD — '+tag+'</h3><div class="tw"><table class="t"><thead><tr><th>Category</th><th class="r">'+(y-1)+'</th><th class="r">'+y+'</th><th class="r">'+String(y).slice(2)+' vs '+String(y-1).slice(2)+'</th><th class="r">Share</th></tr></thead><tbody>'+
+      list.map(function(c){var a=pc(c.cur,c.prev);return '<tr><td><b>'+esc(c.cat)+'</b></td><td class="r">'+fmt(c.prev)+'</td><td class="r">'+fmt(c.cur)+'</td><td class="r '+cls(a)+'">'+fpct(a,0,true)+'</td><td class="r">'+fpct(c.share,0)+'</td></tr>'}).join('')+'</tbody></table></div>';
   }
-  if(r.ind&&r.ind.length){
-    h+='<h3>Other indicators YTD <small style="font-weight:400;color:var(--muted)">('+esc(r.property)+' — mall and department store together)</small></h3><div class="tw keep"><table class="t"><thead><tr><th></th><th class="r">'+(y-1)+'</th><th class="r">'+y+'</th><th class="r">'+String(y).slice(2)+' vs '+String(y-1).slice(2)+'</th></tr></thead><tbody>'+
-      r.ind.map(function(x){var a=pc(x.cur,x.prev);return '<tr><td><b>'+esc(x.what)+'</b></td><td class="r">'+fmt(x.prev)+'</td><td class="r">'+fmt(x.cur)+'</td><td class="r '+cls(a)+'"><b>'+fpct(a,0,true)+'</b></td></tr>'}).join('')+'</tbody></table></div>';
-  }
+  h+=cats(r.cats,'LFL')+cats(r.catsN,'NLFL');
   return h;
 }
 /* ================= report rendering ================= */
@@ -703,38 +704,42 @@ function secSales(m){
     h+='</tbody><tfoot><tr><td>TOTAL</td><td class="r">'+fmt(a)+'</td><td class="r">'+fmt(b)+'</td><td class="r '+cls(tc)+'">'+fpct(tc,0,true)+'</td><td class="r '+cls(st)+'">'+fpct(st,0,true)+(isNaN(lfl)?'':' <small>(LFL '+fpct(lfl,0,true)+')</small>')+'</td></tr></tfoot></table></div>';
   }
   h+=localBlocks(m,y);
-  var gTot=grp[0],mallDrop=gTot?(num(gTot.s26)-num(gTot.s25)):NaN;
-  if(dec.length){
-    var base=Math.abs(num(m.declineBase));
+  function decTable(dec,baseV,tag){
+    if(!dec.length)return '';
+    var base=Math.abs(num(baseV));
     var ds=dec.map(function(r){return {t:r.tenant,d:-Math.abs(num(r.drop))}}).sort(function(p,q){return p.d-q.d});
     var hasBase=!isNaN(base)&&base>0;
     var mxc=hasBase?Math.max.apply(null,ds.map(function(r){return isNaN(r.d)?0:Math.abs(r.d)/base*100}).concat([1])):1;
-    h+='<h3>YTD top contributors to sales decline</h3><div class="tw"><table class="t"><thead><tr><th>'+esc(trim(m.declineTitle)||m.name)+'</th><th class="r">Drop'+cur+'</th><th>Contribution from mall drop</th></tr></thead><tbody>';
+    var o='<h3>YTD top contributors to sales decline — '+tag+'</h3><div class="tw"><table class="t"><thead><tr><th>'+esc(trim(m.declineTitle)||m.name)+'</th><th class="r">Drop'+cur+'</th><th>Contribution from mall drop</th></tr></thead><tbody>';
     ds.forEach(function(r){
       var c=hasBase?Math.abs(r.d)/base*100:NaN;
-      h+='<tr><td>'+esc(r.t)+'</td><td class="r neg">'+fmt(r.d)+'</td><td>'+(hasBase?'<div class="bar-c"><i style="width:'+(c/mxc*90)+'px;max-width:60%"></i><b>'+fpct(c,0)+'</b></div>':'–')+'</td></tr>';
+      o+='<tr><td>'+esc(r.t)+'</td><td class="r neg">'+fmt(r.d)+'</td><td>'+(hasBase?'<div class="bar-c"><i style="width:'+(c/mxc*90)+'px;max-width:60%"></i><b>'+fpct(c,0)+'</b></div>':'–')+'</td></tr>';
     });
-    h+='</tbody></table></div><div class="foot">'+(hasBase?'Contribution = tenant drop divided by the property sales drop ('+fmt(base)+').':'Enter the Property Sales Drop in Edit data to calculate the contribution.')+'</div>';
+    return o+'</tbody></table></div><div class="foot">'+(hasBase?'Contribution = tenant drop divided by the property '+tag+' sales drop ('+fmt(base)+').':'The property '+tag+' sales did not drop, so no contribution % is shown (a drop can be entered in Edit data).')+'</div>';
   }
-  if(grp.length){
-    h+='<h3>YTD mall performance analysis &amp; groups drop contribution</h3><div class="tw"><table class="t"><thead><tr><th></th><th class="r">'+(y-1)+'</th><th class="r">'+y+'</th><th class="r">'+String(y).slice(2)+' vs '+String(y-1).slice(2)+'</th><th class="r">Sales drop'+cur+'</th><th class="r">Cont.</th></tr></thead><tbody>';
+  function grpTable(grp,tag){
+    if(!grp.length)return '';
+    var gTot=grp[0],mallDrop=gTot?(num(gTot.s26)-num(gTot.s25)):NaN;
+    var o='<h3>YTD mall performance analysis &amp; groups drop contribution — '+tag+'</h3><div class="tw"><table class="t"><thead><tr><th></th><th class="r">'+(y-1)+'</th><th class="r">'+y+'</th><th class="r">'+String(y).slice(2)+' vs '+String(y-1).slice(2)+'</th><th class="r">Sales drop'+cur+'</th><th class="r">Cont.</th></tr></thead><tbody>';
     var accDrop=0;
     grp.forEach(function(r,i){
       var s25=num(r.s25),s26=num(r.s26),d=s26-s25,c=chg(s25,s26);
       var ct=(i>0&&mallDrop<0)?d/mallDrop*100:NaN;
       if(i>0&&!isNaN(d))accDrop+=d;
-      h+='<tr'+(i===0?' class="tot"':'')+'><td><b>'+esc(r.group)+'</b></td><td class="r">'+fmt(s25)+'</td><td class="r">'+fmt(s26)+'</td><td class="r '+cls(c)+'">'+fpct(c,0,true)+'</td><td class="r '+cls(d)+'">'+fmt(d)+'</td><td class="r">'+(i>0?fpct(ct,0):'')+'</td></tr>';
+      o+='<tr'+(i===0?' class="tot"':'')+'><td><b>'+esc(r.group)+'</b></td><td class="r">'+fmt(s25)+'</td><td class="r">'+fmt(s26)+'</td><td class="r '+cls(c)+'">'+fpct(c,0,true)+'</td><td class="r '+cls(d)+'">'+fmt(d)+'</td><td class="r">'+(i>0?fpct(ct,0):'')+'</td></tr>';
     });
     if(grp.length>1&&mallDrop<0){
       var od=mallDrop-accDrop;
-      h+='<tr class="sub"><td>All other tenants</td><td></td><td></td><td></td><td class="r neg">'+fmt(od)+'</td><td class="r">'+fpct(od/mallDrop*100,0)+'</td></tr>';
+      o+='<tr class="sub"><td>All other tenants</td><td></td><td></td><td></td><td class="r neg">'+fmt(od)+'</td><td class="r">'+fpct(od/mallDrop*100,0)+'</td></tr>';
     }
-    h+='</tbody></table></div>';
+    return o+'</tbody></table></div>'+(/^DS$/i.test(trim((grp[1]||{}).group))?'<div class="foot">DS includes the department store rent line of the sales file.</div>':'');
   }
+  h+=decTable(dec,m.declineBase,'LFL')+decTable(rows(m,'declineN'),m.declineBaseN,'NLFL');
+  h+=grpTable(grp,'LFL')+grpTable(rows(m,'groupsN'),'NLFL');
   if(nt.length){
-    h+='<h3>'+y+' new tenant performance '+esc(trim(m.ytd)||'YTD')+'</h3><div class="tw"><table class="t"><thead><tr><th>Tenant</th><th class="r">Space (sqm)</th><th class="r">Annualized sales / sqm</th></tr></thead><tbody>';
-    nt.forEach(function(r){h+='<tr><td><b>'+esc(r.tenant)+'</b></td><td class="r">'+fmt(num(r.space))+'</td><td class="r">'+fmt(num(r.ann))+'</td></tr>'});
-    h+='</tbody></table></div>';
+    h+='<h3>'+y+' new tenant performance '+esc(trim(m.ytd)||'YTD')+'</h3><div class="tw"><table class="t"><thead><tr><th>Tenant</th><th>First sales</th><th class="r">Months traded</th><th class="r">Space (sqm)</th><th class="r">Annualized sales / sqm</th></tr></thead><tbody>';
+    nt.forEach(function(r){h+='<tr><td><b>'+esc(r.tenant)+'</b></td><td>'+esc(trim(r.first))+'</td><td class="r">'+(trim(r.months)===''?'':fmt(num(r.months)))+'</td><td class="r">'+fmt(num(r.space))+'</td><td class="r">'+fmt(num(r.ann))+'</td></tr>'});
+    h+='</tbody></table></div><div class="foot">Annualized sales / sqm = sales ÷ months traded × 12 ÷ space.</div>';
   }
   if(lo.length){
     var sorted=lo.slice().sort(function(p,q){var a=num(p.ann),b=num(q.ann);return (isNaN(a)?1e12:a)-(isNaN(b)?1e12:b)}).slice(0,10);
@@ -1068,7 +1073,7 @@ var body=$('#dBody');
 body.addEventListener('input',function(e){
   var t=e.target,m=M();
   if(t.dataset.f){m[t.dataset.f]=t.value;
-    if(t.dataset.f==='salesGroups'&&LOCAL&&LOCAL.bySite[state.current]){var nr=computeFor(state.current,m);if(nr){LOCAL.bySite[state.current].groups=nr.groups;m.groups=nr.groups;refreshTable('groups')}}
+    if(t.dataset.f==='salesGroups'&&LOCAL&&LOCAL.bySite[state.current]){var nr=computeFor(state.current,m);if(nr){LOCAL.bySite[state.current].groups=nr.groups;m.groups=nr.groups;LOCAL.bySite[state.current].groupsN=nr.groupsN;m.groupsN=nr.groupsN;refreshTable('groups');refreshTable('groupsN')}}
     if(LOCALF.indexOf(t.dataset.f)>=0&&LOCAL&&LOCAL.bySite[state.current])LOCAL.bySite[state.current][t.dataset.f]=t.value;
     rerender();return}
   if(t.dataset.c){

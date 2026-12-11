@@ -20,8 +20,12 @@
        contribution = drop ÷ property LFL drop
      • New tenants ........................ first sales in the last 12 months and at least 2 months of sales this year;
        annualised sales / sqm = sales ÷ months traded × 12 ÷ space
-     • Low performers ..................... trading tenants with space, ≥ 2 months of sales this year;
-       annualised sales / sqm = YTD sales × 12 ÷ months of the period ÷ space (lowest first)
+     • Low performers ..................... trading tenants with space, ≥ 2 months of sales this year AND sales in the
+       last month of the period (no sales that month = closed or missing in the file, left out); the 10 lowest;
+       annualised sales / sqm = YTD sales × 12 ÷ months traded ÷ space (lowest first)
+     Dec 2026: decline, groups table and categories come twice — LFL ("Vs. LY LFL" = LFL) and NLFL (all the others);
+       the "<property> - DS Rent" line of the file is added to the DS (and to the property total);
+       new tenants show the month of their first sales and the months traded.
    ===================================================================== */
 (function (root) {
   const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -97,56 +101,74 @@
     const tot = (rows, f) => rows.reduce((s, r) => s + f(r), 0);
     const pct = (a, b) => b > 0 ? (a / b - 1) * 100 : NaN;
     const pbu = R[0].pbu;
-    const P = D.rows.filter(r => r.pbu === pbu && /(mall|department store)$/i.test(r.bu));
+    /* the department store rent line ("Verdun - DS Rent") belongs to the DS of that property */
+    const rent = D.rows.filter(r => /ds\s*rent/i.test(r.bu) && key(r.pbu).startsWith(key(pbu)));
+    const P = D.rows.filter(r => r.pbu === pbu && /(mall|department store)$/i.test(r.bu)).concat(rent);
     const isDS = /department store$/i.test(buName);
-    const ds = isDS ? [] : P.filter(r => /department store$/i.test(r.bu));
-    const lfl = rows => { const L = rows.filter(r => r.fLY); return { s25: Math.round(tot(L, r => ytd(r.prev))), s26: Math.round(tot(L, r => ytd(r.cur))) }; };
+    const ds = isDS ? [] : P.filter(r => /department store$/i.test(r.bu) || rent.includes(r));
+    const pick = (rows, L) => rows.filter(r => L ? r.fLY : !r.fLY);
+    const sumOf = rows => ({ s25: Math.round(tot(rows, r => ytd(r.prev))), s26: Math.round(tot(rows, r => ytd(r.cur))) });
+    const lfl = rows => sumOf(pick(rows, true)), nlfl = rows => sumOf(pick(rows, false));
 
     /* monthly sales (footfall table columns) */
     const ff = MN.map((m, k) => k < M ? { month: m, s25: Math.round(tot(R, r => r.prev[k])), s26: Math.round(tot(R, r => r.cur[k])) } : { month: m, s25: "", s26: "" });
     const all26 = tot(R, r => ytd(r.cur)), all25 = tot(R, r => ytd(r.prev));
 
-    /* groups: property LFL, DS, chosen retail groups */
-    const groups = [{ group: `${buName} LFL`, ...lfl(ds.length ? P : R) }];
-    if (ds.length) groups.push({ group: "DS", ...lfl(ds) });
+    /* groups: property total, DS, chosen retail groups — one table LFL, one table NLFL */
     const byGroup = {};
     for (const r of R) (byGroup[key(r.grp)] = byGroup[key(r.grp)] || { name: r.grp, rows: [] }).rows.push(r);
     let wanted = (opts.groups || []).map(t).filter(Boolean);
     if (!wanted.length) wanted = DEFAULT_GROUPS.filter(g => byGroup[key(g)]);
     if (!wanted.length) wanted = Object.values(byGroup).map(g => ({ g: g.name, v: lfl(g.rows).s25 })).sort((a, b) => b.v - a.v).slice(0, 4).map(x => x.g);
-    for (const g of wanted) { const x = byGroup[key(g)]; if (!x) continue; const v = lfl(x.rows); if (v.s25 || v.s26) groups.push({ group: title(x.name), ...v }); }
-    const propDrop = groups[0].s26 - groups[0].s25;
+    const groupTable = (f, tag) => {
+      const out = [{ group: `${buName} ${tag}`, ...f(ds.length ? P : R) }];
+      if (ds.length) out.push({ group: "DS", ...f(ds) });
+      for (const g of wanted) { const x = byGroup[key(g)]; if (!x) continue; const v = f(x.rows); if (v.s25 || v.s26) out.push({ group: title(x.name), ...v }); }
+      return out;
+    };
+    const groups = groupTable(lfl, "LFL"), groupsN = groupTable(nlfl, "NLFL");
+    const propDrop = groups[0].s26 - groups[0].s25, propDropN = groupsN[0].s26 - groupsN[0].s25;
 
-    /* tenants of the flagship */
-    const ten = {};
-    for (const r of R) {
-      const x = ten[key(r.ten)] = ten[key(r.ten)] || { name: r.ten, cur: Array(12).fill(0), prev: Array(12).fill(0), space: 0 };
-      r.cur.forEach((v, k) => x.cur[k] += v); r.prev.forEach((v, k) => x.prev[k] += v); x.space += r.space;
-    }
-    const T = Object.values(ten).map(x => {
-      const c = ytd(x.cur), p = ytd(x.prev), traded = x.cur.slice(0, M).filter(v => v > 0).length;
-      let first = -1; for (let k = 0; k < 12 && first < 0; k++) if (x.prev[k] > 0) first = k; if (first < 0) for (let k = 0; k < M && first < 0; k++) if (x.cur[k] > 0) first = 12 + k;
-      return { name: x.name, c, p, drop: c - p, traded, first, space: x.space };
-    });
-    const decline = T.filter(x => x.drop < 0).sort((a, b) => a.drop - b.drop).slice(0, opts.declineRows || 14).map(x => ({ tenant: x.name, drop: Math.round(x.drop) }));
+    /* tenants of the flagship (all rows, then LFL rows only and NLFL rows only) */
+    const tenants = rows => {
+      const ten = {};
+      for (const r of rows) {
+        const x = ten[key(r.ten)] = ten[key(r.ten)] || { name: r.ten, cur: Array(12).fill(0), prev: Array(12).fill(0), space: 0 };
+        r.cur.forEach((v, k) => x.cur[k] += v); r.prev.forEach((v, k) => x.prev[k] += v); x.space += r.space;
+      }
+      return Object.values(ten).map(x => {
+        const c = ytd(x.cur), p = ytd(x.prev), traded = x.cur.slice(0, M).filter(v => v > 0).length;
+        let first = -1; for (let k = 0; k < 12 && first < 0; k++) if (x.prev[k] > 0) first = k; if (first < 0) for (let k = 0; k < M && first < 0; k++) if (x.cur[k] > 0) first = 12 + k;
+        return { name: x.name, c, p, drop: c - p, traded, first, space: x.space, last: x.cur[M - 1] || 0 };
+      });
+    };
+    const T = tenants(R);
+    const top = list => list.filter(x => x.drop < 0).sort((a, b) => a.drop - b.drop).slice(0, opts.declineRows || 14).map(x => ({ tenant: x.name, drop: Math.round(x.drop) }));
+    const decline = top(tenants(pick(R, true))), declineN = top(tenants(pick(R, false)));
+    const mon = i => i < 0 ? "" : (i < 12 ? MN[i].slice(0, 3) + " " + (D.year - 1) : MN[i - 12].slice(0, 3) + " " + D.year);
     const newt = T.filter(x => x.first >= M && x.traded >= 2 && x.space > 0 && x.c > 0).sort((a, b) => a.first - b.first)
-      .map(x => ({ tenant: x.name, space: Math.round(x.space), ann: Math.round(x.c / x.traded * 12 / x.space) }));
-    const low = T.filter(x => x.space > 0 && x.c > 0 && x.traded >= 2).map(x => ({ tenant: x.name, s25: Math.round(x.p) || "", s26: Math.round(x.c), ann: Math.round(x.c * 12 / M / x.space) }))
-      .sort((a, b) => a.ann - b.ann).slice(0, 15);
+      .map(x => ({ tenant: x.name, first: mon(x.first), months: x.traded, space: Math.round(x.space), ann: Math.round(x.c / x.traded * 12 / x.space) }));
+    /* closed (or missing in the file): no sales in the last month of the period → left out */
+    const low = T.filter(x => x.space > 0 && x.c > 0 && x.traded >= 2 && x.last > 0).map(x => ({ tenant: x.name, s25: Math.round(x.p) || "", s26: Math.round(x.c), ann: Math.round(x.c * 12 / x.traded / x.space) }))   // months actually traded, as for new tenants
+      .sort((a, b) => a.ann - b.ann).slice(0, 10);
 
     /* vs last year, budget and the base year (each with its own like-for-like flag, as in the summary sheet) */
     const L = f => R.filter(f);
     const vs = {
       all: { cur: all26, prev: all25, bud: tot(R, r => ytd(r.bud)), base: tot(R, r => ytd(r.base)) },
+      nlfl: { cur: tot(L(r => !r.fLY), r => ytd(r.cur)), prev: tot(L(r => !r.fLY), r => ytd(r.prev)) },
       lfl: { cur: tot(L(r => r.fLY), r => ytd(r.cur)), prev: tot(L(r => r.fLY), r => ytd(r.prev)),
         curB: tot(L(r => r.fB), r => ytd(r.cur)), bud: tot(L(r => r.fB), r => ytd(r.bud)),
         curBase: tot(L(r => r.fBase), r => ytd(r.cur)), base: tot(L(r => r.fBase), r => ytd(r.base)) }
     };
-    /* by category */
-    const cats = {};
-    for (const r of R) { const c = cats[r.cat || "Other"] = cats[r.cat || "Other"] || { cat: r.cat || "Other", cur: 0, prev: 0, space: 0 }; c.cur += ytd(r.cur); c.prev += ytd(r.prev); c.space += r.space; }
-    const catList = Object.values(cats).filter(c => c.cur || c.prev).sort((a, b) => b.cur - a.cur)
-      .map(c => ({ cat: title(c.cat), cur: Math.round(c.cur), prev: Math.round(c.prev), share: all26 ? c.cur / all26 * 100 : 0 }));
+    /* by category — LFL and NLFL */
+    const catsOf = rows => {
+      const cats = {}, all = tot(rows, r => ytd(r.cur));
+      for (const r of rows) { const c = cats[r.cat || "Other"] = cats[r.cat || "Other"] || { cat: r.cat || "Other", cur: 0, prev: 0, space: 0 }; c.cur += ytd(r.cur); c.prev += ytd(r.prev); c.space += r.space; }
+      return Object.values(cats).filter(c => c.cur || c.prev).sort((a, b) => b.cur - a.cur)
+        .map(c => ({ cat: title(c.cat), cur: Math.round(c.cur), prev: Math.round(c.prev), share: all ? c.cur / all * 100 : 0 }));
+    };
+    const catList = catsOf(pick(R, true)), catListN = catsOf(pick(R, false));
     /* cinema / parking of the property */
     const ip = D.ind[key(pbu).replace(/sh/g, "ch")] || null;
     const ind = ip ? Object.entries(ip).map(([k, v]) => ({ what: k === "cinema" ? "Cinema admissions" : "Car counting (parking)", cur: ytd(v.cur), prev: ytd(v.prev) })) : [];
@@ -156,8 +178,8 @@
       footfall: ff,
       salesTotal: isFinite(pct(all26, all25)) ? pct(all26, all25).toFixed(1) : "",
       salesLfl: isFinite(pct(groups[0].s26, groups[0].s25)) ? pct(groups[0].s26, groups[0].s25).toFixed(1) : "",
-      groups, decline, declineBase: propDrop < 0 ? String(Math.round(-propDrop)) : "", declineTitle: buName,
-      newt, low, vs, cats: catList, ind
+      groups, groupsN, decline, declineN, declineBase: propDrop < 0 ? String(Math.round(-propDrop)) : "", declineBaseN: propDropN < 0 ? String(Math.round(-propDropN)) : "", declineTitle: buName,
+      newt, low, vs, cats: catList, catsN: catListN, ind
     };
   }
   root.SalesLocal = { parse, compute, DEFAULT_GROUPS };
