@@ -50,7 +50,7 @@ In Edit data → Leasing, the **Opening / closing YTD** panel lists every opened
 
 ## Sales section — LFL / NLFL (Dec 2026)
 - **YTD sales vs last year**: this year vs last year only (budget and 2018 removed), rows All tenants · LFL · NLFL.
-- **Sales by category**, **top contributors to the decline** and **mall performance & groups** each come twice: LFL ("Vs. LY LFL" = LFL) and NLFL (all other rows). Contribution % of each table is against the property drop of the same kind.
+- **Sales by category** and **mall performance & groups** each come twice: LFL ("Vs. LY LFL" = LFL) and NLFL (all other rows). Contribution % of each table is against the property drop of the same kind.
 - The **"<property> - DS Rent"** line of the file is added to the DS row (and so to the property total) of the mall report; the department store's own report is unchanged.
 - **Other indicators** (cinema / parking) removed from the report.
 - **New tenants**: month of first sales and months traded shown next to each tenant.
@@ -63,3 +63,4 @@ In Edit data → Leasing, the **Opening / closing YTD** panel lists every opened
 - "Prepared by" no longer shows in the report header (the field is removed from Edit data).
 - Not shops: the "Other income" category (Pikasso — roof / core space for internet and telecom), PESCO, GDS and any name in the new saved field `salesExclude` stay out of the tenant rankings (decline, new tenants, low performers); they stay in every total.
 - Sales by sub category YTD — LFL and NLFL, under the category tables.
+- 11 Dec 2026: the NLFL table of top contributors to the decline is removed from the report (LFL table only).
