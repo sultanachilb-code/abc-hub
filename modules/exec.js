@@ -95,12 +95,12 @@ async function autoPart(env, site, period, deps) {
 /* sales fields (salesTotal, salesLfl, declineBase, declineTitle, salesNote, decline, groups, newt, low and the
    sales columns of the footfall table) are deliberately absent: whatever is sent, they are never stored */
 const TEXT_KEYS = ["prepared", "currency", "highlights", "occNote", "leaseNote", "capexNote",
-  "qcPrevLabel", "qcPrev", "qcCurLabel", "qcCur", "qcNote", "salesGroups"];
+  "qcPrevLabel", "qcPrev", "qcCurLabel", "qcCur", "qcNote", "salesGroups", "salesExclude"];
 const TABLE_KEYS = ["opened", "closed", "contracts", "footfall", "capex"];
 const ROW_KEEP = { footfall: ["month", "ff25", "ff26"] };
 function clean(d) {
   const o = {};
-  for (const k of TEXT_KEYS) o[k] = String(d[k] ?? "").slice(0, k.endsWith("Note") || k === "highlights" ? 6000 : k === "salesGroups" ? 600 : 200);
+  for (const k of TEXT_KEYS) o[k] = String(d[k] ?? "").slice(0, k.endsWith("Note") || k === "highlights" ? 6000 : k === "salesGroups" || k === "salesExclude" ? 600 : 200);
   for (const k of TABLE_KEYS) o[k] = Array.isArray(d[k]) ? d[k].slice(0, 400).map(r => {
     const x = {}; for (const [kk, vv] of Object.entries(r || {})) if (/^[a-z0-9]{1,12}$/i.test(kk) && (!ROW_KEEP[k] || ROW_KEEP[k].includes(kk))) x[kk] = typeof vv === "number" ? vv : String(vv ?? "").slice(0, 300); return x;
   }) : [];

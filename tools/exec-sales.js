@@ -23,6 +23,9 @@
      • Low performers ..................... trading tenants with space, ≥ 2 months of sales this year AND sales in the
        last month of the period (no sales that month = closed or missing in the file, left out); the 10 lowest;
        annualised sales / sqm = YTD sales × 12 ÷ months traded ÷ space (lowest first)
+     Dec 2026: tenants of the "Other income" category (Pikasso and similar — roof / core space for internet and
+       telecom, not shops) and any name in the exclude list are left out of the tenant rankings (decline, new
+       tenants, low performers); they stay in every total. Categories also come by sub category.
      Dec 2026: decline, groups table and categories come twice — LFL ("Vs. LY LFL" = LFL) and NLFL (all the others);
        the "<property> - DS Rent" line of the file is added to the DS (and to the property total);
        new tenants show the month of their first sales and the months traded.
@@ -142,9 +145,13 @@
         return { name: x.name, c, p, drop: c - p, traded, first, space: x.space, last: x.cur[M - 1] || 0 };
       });
     };
-    const T = tenants(R);
+    /* not shops: "Other income" rows and the names in the exclude list stay out of the tenant rankings */
+    const excl = new Set(["PIKASSO", "PESCO", "GDS"].concat(opts.exclude || []).map(key).filter(Boolean));
+    const shop = r => !/other\s*income/i.test(r.cat) && !excl.has(key(r.ten)) && !excl.has(key(r.grp));
+    const RS = R.filter(shop);
+    const T = tenants(RS);
     const top = list => list.filter(x => x.drop < 0).sort((a, b) => a.drop - b.drop).slice(0, opts.declineRows || 14).map(x => ({ tenant: x.name, drop: Math.round(x.drop) }));
-    const decline = top(tenants(pick(R, true))), declineN = top(tenants(pick(R, false)));
+    const decline = top(tenants(pick(RS, true))), declineN = top(tenants(pick(RS, false)));
     const mon = i => i < 0 ? "" : (i < 12 ? MN[i].slice(0, 3) + " " + (D.year - 1) : MN[i - 12].slice(0, 3) + " " + D.year);
     const newt = T.filter(x => x.first >= M && x.traded >= 2 && x.space > 0 && x.c > 0).sort((a, b) => a.first - b.first)
       .map(x => ({ tenant: x.name, first: mon(x.first), months: x.traded, space: Math.round(x.space), ann: Math.round(x.c / x.traded * 12 / x.space) }));
@@ -169,6 +176,14 @@
         .map(c => ({ cat: title(c.cat), cur: Math.round(c.cur), prev: Math.round(c.prev), share: all ? c.cur / all * 100 : 0 }));
     };
     const catList = catsOf(pick(R, true)), catListN = catsOf(pick(R, false));
+    const subsOf = rows => {
+      const subs = {}, all = tot(rows, r => ytd(r.cur));
+      for (const r of rows) { const k = (r.cat || "Other") + "|" + (r.sub || r.cat || "Other");
+        const c = subs[k] = subs[k] || { cat: r.cat || "Other", sub: r.sub || r.cat || "Other", cur: 0, prev: 0 }; c.cur += ytd(r.cur); c.prev += ytd(r.prev); }
+      return Object.values(subs).filter(c => c.cur || c.prev).sort((a, b) => b.cur - a.cur)
+        .map(c => ({ cat: title(c.cat), sub: title(c.sub), cur: Math.round(c.cur), prev: Math.round(c.prev), share: all ? c.cur / all * 100 : 0 }));
+    };
+    const subList = subsOf(pick(R, true)), subListN = subsOf(pick(R, false));
     /* cinema / parking of the property */
     const ip = D.ind[key(pbu).replace(/sh/g, "ch")] || null;
     const ind = ip ? Object.entries(ip).map(([k, v]) => ({ what: k === "cinema" ? "Cinema admissions" : "Car counting (parking)", cur: ytd(v.cur), prev: ytd(v.prev) })) : [];
@@ -179,7 +194,7 @@
       salesTotal: isFinite(pct(all26, all25)) ? pct(all26, all25).toFixed(1) : "",
       salesLfl: isFinite(pct(groups[0].s26, groups[0].s25)) ? pct(groups[0].s26, groups[0].s25).toFixed(1) : "",
       groups, groupsN, decline, declineN, declineBase: propDrop < 0 ? String(Math.round(-propDrop)) : "", declineBaseN: propDropN < 0 ? String(Math.round(-propDropN)) : "", declineTitle: buName,
-      newt, low, vs, cats: catList, catsN: catListN, ind
+      newt, low, vs, cats: catList, catsN: catListN, subs: subList, subsN: subListN, ind
     };
   }
   root.SalesLocal = { parse, compute, DEFAULT_GROUPS };

@@ -56,3 +56,10 @@ In Edit data → Leasing, the **Opening / closing YTD** panel lists every opened
 - **New tenants**: month of first sales and months traded shown next to each tenant.
 - **Low performers**: top 10; a tenant with no sales in the last month of the file counts as closed (or missing in the file) and is left out; annualised sales / sqm uses the months actually traded.
 - Edit data gets the new tables `groupsN`, `declineN` and the field `declineBaseN` (all local, never saved — the server whitelist is unchanged).
+
+## PDF look and tenant rankings (11 Dec 2026)
+- Report colour: dark ABC purple `#4A1F73` (was `#6B3FA0`).
+- PDF: the text block is fixed at 180 mm and centred, so the page keeps its side margins even when saved with "Margins: none".
+- "Prepared by" no longer shows in the report header (the field is removed from Edit data).
+- Not shops: the "Other income" category (Pikasso — roof / core space for internet and telecom), PESCO, GDS and any name in the new saved field `salesExclude` stay out of the tenant rankings (decline, new tenants, low performers); they stay in every total.
+- Sales by sub category YTD — LFL and NLFL, under the category tables.
