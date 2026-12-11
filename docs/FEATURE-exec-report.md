@@ -47,3 +47,12 @@ Workbook layout expected: sheet "Sales Data Conso" (one row per lease, months by
 
 ## Opening / closing YTD — remove a name (Oct 2026)
 In Edit data → Leasing, the **Opening / closing YTD** panel lists every opened and closed name: the ones from the GLA history plus the rows added by hand. Press **✕ Remove** to take a name out of the report (for example a deleted unit) and **↺ Restore** to bring it back. The choice is saved with the report (`hideMoves`), carries into the following months, and resets in January.
+
+## Sales section — LFL / NLFL (Dec 2026)
+- **YTD sales vs last year**: this year vs last year only (budget and 2018 removed), rows All tenants · LFL · NLFL.
+- **Sales by category**, **top contributors to the decline** and **mall performance & groups** each come twice: LFL ("Vs. LY LFL" = LFL) and NLFL (all other rows). Contribution % of each table is against the property drop of the same kind.
+- The **"<property> - DS Rent"** line of the file is added to the DS row (and so to the property total) of the mall report; the department store's own report is unchanged.
+- **Other indicators** (cinema / parking) removed from the report.
+- **New tenants**: month of first sales and months traded shown next to each tenant.
+- **Low performers**: top 10; a tenant with no sales in the last month of the file counts as closed (or missing in the file) and is left out; annualised sales / sqm uses the months actually traded.
+- Edit data gets the new tables `groupsN`, `declineN` and the field `declineBaseN` (all local, never saved — the server whitelist is unchanged).
