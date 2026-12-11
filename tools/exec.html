@@ -15,7 +15,7 @@
   --pos-soft:#e5f4ec; --neg-soft:#fbe9e6; --warn-soft:#fcf3df;
 }
 /* Nov 2026 — the dashboard look (dash.css): ABC purple, soft white cards, light / dark on screen */
-:root{ --brand:#6B3FA0; --accent:#6B3FA0; --accent-soft:#F1EAFA; --bg:#F6F4FA; --line:#ECE8F2; --ink:#2A1F3D; --muted:#7C7391; --pos:#13B38A; --neg:#E04848; --pos-soft:#E6F8F2; --neg-soft:#FDEDED; }
+:root{ --brand:#4A1F73; --accent:#4A1F73; --accent-soft:#EFE8F6; --bg:#F6F4FA; --line:#ECE8F2; --ink:#2A1F3D; --muted:#7C7391; --pos:#13B38A; --neg:#E04848; --pos-soft:#E6F8F2; --neg-soft:#FDEDED; }
 @media screen{
   :root[data-theme="dark"]{ --bg:#15111C; --card:#1F1A29; --line:#2E2740; --ink:#EEE9F6; --muted:#A79DBA; --accent:#9B6FD6; --accent-soft:#2A2238; --pos-soft:#16302A; --neg-soft:#3A1F24; --warn-soft:#352A17; color-scheme:dark; }
   @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){ --bg:#15111C; --card:#1F1A29; --line:#2E2740; --ink:#EEE9F6; --muted:#A79DBA; --accent:#9B6FD6; --accent-soft:#2A2238; --pos-soft:#16302A; --neg-soft:#3A1F24; --warn-soft:#352A17; } }
@@ -185,7 +185,10 @@ svg .b25{fill:var(--py)} svg .b26{fill:var(--accent)}
 
 /* ---------- print / PDF ---------- */
 @media print{
-  @page{size:A4;margin:11mm 10mm 13mm;@bottom-right{content:"Page " counter(page);font-size:8pt;color:#888}}
+  @page{size:A4;margin:12mm 12mm 14mm;@bottom-right{content:"Page " counter(page);font-size:8pt;color:#888}}
+  /* Dec 2026: fixed text width, centred — the page keeps its margins even when the PDF is saved with "Margins: none" */
+  #report{max-width:none;margin:0;padding:0}
+  .mall{max-width:180mm!important;margin:0 auto!important}
   html{font-size:9.6pt}
   html,body{background:#fff}
   .no-print,.bar,#drawer,.empty{display:none!important}
@@ -266,7 +269,7 @@ svg .b25{fill:var(--py)} svg .b26{fill:var(--accent)}
   <div class="dtabs" id="dTabs" role="tablist"></div>
   <div class="dbody" id="dBody"></div>
 </aside>
-<script src="/tools/exec-sales.js?v=2612"></script>
+<script src="/tools/exec-sales.js?v=2612b"></script>
 <script>
 (function(){
 'use strict';
@@ -330,7 +333,7 @@ var TKEYS=Object.keys(T);
 var EDIT=[
   {id:'general',title:'General',items:[
     {info:'The period and the flagship come from the top bar. Figures marked <span class="auto">auto</span> in the report are read from the hub; everything else is typed here and <b>saved automatically</b> for this month.'},
-    {row:[{f:'prepared',l:'Prepared by'},{f:'currency',l:'Currency (optional, shown in footnotes)'}]},
+    {f:'currency',l:'Currency (optional, shown in footnotes)'},
     {f:'highlights',l:'Executive highlights (one per line)',t:'text'}
   ]},
   {id:'occ',title:'Occupancy',items:[
@@ -361,6 +364,7 @@ var EDIT=[
     {tbl:'newt',l:'New tenant performance YTD',h:'First sales = the first month with sales in the file; annualised sales / sqm = sales ÷ months traded × 12 ÷ space.'},
     {tbl:'low',l:'Low performing tenants YTD',h:'Tenants with no sales in the last month of the file are treated as closed and left out. Sorted by lowest sales / sqm; the bottom 10 are shown.'},
     {f:'salesNote',l:'Sales commentary (appears in report — not saved, write it before exporting)',t:'text'},
+    {f:'salesExclude',l:'Not shops — leave out of the tenant rankings (one name per line — saved; Pikasso, PESCO, GDS and the "Other income" category are always left out)',t:'text'},
     {f:'salesGroups',l:'Retail groups to show in the groups table (one per line — saved; empty = Azadea, Aishti, Pearl Brands, Retail Group)',t:'text'}
   ]},
   {id:'capex',title:'CAPEX & Quality',items:[
@@ -375,7 +379,7 @@ var EDIT=[
 
 /* ================= data (from the hub) ================= */
 var MALLS=[];                    /* the flagships this person can see */
-var SAVED=['prepared','currency','highlights','occNote','leaseNote','capexNote','qcPrevLabel','qcPrev','qcCurLabel','qcCur','qcNote','salesGroups'];
+var SAVED=['prepared','currency','highlights','occNote','leaseNote','capexNote','qcPrevLabel','qcPrev','qcCurLabel','qcCur','qcNote','salesGroups','salesExclude'];
 /* sales: kept in this page only — never in SAVED, never sent */
 var LOCALF=['salesTotal','salesLfl','declineBase','declineBaseN','declineTitle','salesNote'],LOCALT=['decline','declineN','groups','groupsN','newt','low'];
 var LOCAL=null;   /* { file, D, bySite:{site:{...}} } — the sales workbook, in memory only */
@@ -534,7 +538,7 @@ function groupsWanted(m){return String(m.salesGroups||'').split(/[\n,;]+/).map(t
 function shortName(site){var x=MALLS.filter(function(z){return z.id===site})[0];return x?x.short:String((state.malls[site]||{}).name||'').replace(/^ABC\s*/,'')}
 function computeFor(site,m){
   var M=Math.min(monthOfPeriod(),LOCAL.D.upTo||12);
-  var r=SalesLocal.compute(LOCAL.D,shortName(site)||m.name.replace(/^ABC\s*/,''),M,{groups:groupsWanted(m)});
+  var r=SalesLocal.compute(LOCAL.D,shortName(site)||m.name.replace(/^ABC\s*/,''),M,{groups:groupsWanted(m),exclude:String(m.salesExclude||'').split(/[\n,;]+/).map(trim).filter(Boolean)});
   if(r)r.salesNote='';
   return r;
 }
@@ -605,6 +609,12 @@ function localBlocks(m,y){
       list.map(function(c){var a=pc(c.cur,c.prev);return '<tr><td><b>'+esc(c.cat)+'</b></td><td class="r">'+fmt(c.prev)+'</td><td class="r">'+fmt(c.cur)+'</td><td class="r '+cls(a)+'">'+fpct(a,0,true)+'</td><td class="r">'+fpct(c.share,0)+'</td></tr>'}).join('')+'</tbody></table></div>';
   }
   h+=cats(r.cats,'LFL')+cats(r.catsN,'NLFL');
+  function subs(list,tag){
+    if(!list||!list.length)return '';
+    return '<h3>Sales by sub category YTD — '+tag+'</h3><div class="tw"><table class="t"><thead><tr><th>Sub category</th><th>Category</th><th class="r">'+(y-1)+'</th><th class="r">'+y+'</th><th class="r">'+String(y).slice(2)+' vs '+String(y-1).slice(2)+'</th><th class="r">Share</th></tr></thead><tbody>'+
+      list.map(function(c){var a=pc(c.cur,c.prev);return '<tr><td><b>'+esc(c.sub)+'</b></td><td>'+esc(c.cat)+'</td><td class="r">'+fmt(c.prev)+'</td><td class="r">'+fmt(c.cur)+'</td><td class="r '+cls(a)+'">'+fpct(a,0,true)+'</td><td class="r">'+fpct(c.share,0)+'</td></tr>'}).join('')+'</tbody></table></div>';
+  }
+  h+=subs(r.subs,'LFL')+subs(r.subsN,'NLFL');
   return h;
 }
 /* ================= report rendering ================= */
@@ -626,7 +636,7 @@ function hasData(m){
 }
 
 function head(m){
-  return '<header class="rh"><img src="'+LOGO+'" alt="ABC"><div class="rh-t"><div class="k">Executive Summary</div><h1>'+esc(m.name)+'</h1></div><div class="rh-m"><b>'+esc(m.period)+'</b>'+(trim(m.prepared)?'<span>Prepared by '+esc(m.prepared)+'</span>':'')+'</div></header>';
+  return '<header class="rh"><img src="'+LOGO+'" alt="ABC"><div class="rh-t"><div class="k">Executive Summary</div><h1>'+esc(m.name)+'</h1></div><div class="rh-m"><b>'+esc(m.period)+'</b>'+'</div></header>';
 }
 function ffRows(m){return rows(m,'footfall').filter(function(r){return !isNaN(num(r.ff25))||!isNaN(num(r.ff26))||!isNaN(num(r.s26))})}
 
@@ -1074,6 +1084,7 @@ body.addEventListener('input',function(e){
   var t=e.target,m=M();
   if(t.dataset.f){m[t.dataset.f]=t.value;
     if(t.dataset.f==='salesGroups'&&LOCAL&&LOCAL.bySite[state.current]){var nr=computeFor(state.current,m);if(nr){LOCAL.bySite[state.current].groups=nr.groups;m.groups=nr.groups;LOCAL.bySite[state.current].groupsN=nr.groupsN;m.groupsN=nr.groupsN;refreshTable('groups');refreshTable('groupsN')}}
+    if(t.dataset.f==='salesExclude'&&LOCAL&&LOCAL.bySite[state.current]){delete LOCAL.bySite[state.current];applyLocal(state.current,m);['decline','declineN','newt','low'].forEach(refreshTable)}
     if(LOCALF.indexOf(t.dataset.f)>=0&&LOCAL&&LOCAL.bySite[state.current])LOCAL.bySite[state.current][t.dataset.f]=t.value;
     rerender();return}
   if(t.dataset.c){
