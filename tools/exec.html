@@ -357,10 +357,8 @@ var EDIT=[
     {tbl:'groups',l:'YTD mall performance & groups — LFL',h:'First row = the property total (LFL, mall + DS). DS includes the DS Rent line of the sales file. Change %, drop and contribution are calculated; the remainder shows as "All other tenants".'},
     {tbl:'groupsN',l:'YTD mall performance & groups — NLFL',h:'Same table for the tenants that are not like for like (opened or closed during the two periods).'},
     {f:'declineBase',l:'Property LFL sales drop (contribution % of the LFL table is calculated against this number)'},
-    {f:'declineBaseN',l:'Property NLFL sales drop (contribution % of the NLFL table)'},
     {f:'declineTitle',l:'Decline table title'},
     {tbl:'decline',l:'YTD top contributors to sales decline — LFL',h:'Filled from the sales file (the 14 largest drops among LFL tenants). Contribution % is calculated for you.'},
-    {tbl:'declineN',l:'YTD top contributors to sales decline — NLFL',h:'The 14 largest drops among tenants that are not like for like.'},
     {tbl:'newt',l:'New tenant performance YTD',h:'First sales = the first month with sales in the file; annualised sales / sqm = sales ÷ months traded × 12 ÷ space.'},
     {tbl:'low',l:'Low performing tenants YTD',h:'Tenants with no sales in the last month of the file are treated as closed and left out. Sorted by lowest sales / sqm; the bottom 10 are shown.'},
     {f:'salesNote',l:'Sales commentary (appears in report — not saved, write it before exporting)',t:'text'},
@@ -744,7 +742,7 @@ function secSales(m){
     }
     return o+'</tbody></table></div>'+(/^DS$/i.test(trim((grp[1]||{}).group))?'<div class="foot">DS includes the department store rent line of the sales file.</div>':'');
   }
-  h+=decTable(dec,m.declineBase,'LFL')+decTable(rows(m,'declineN'),m.declineBaseN,'NLFL');
+  h+=decTable(dec,m.declineBase,'LFL');
   h+=grpTable(grp,'LFL')+grpTable(rows(m,'groupsN'),'NLFL');
   if(nt.length){
     h+='<h3>'+y+' new tenant performance '+esc(trim(m.ytd)||'YTD')+'</h3><div class="tw"><table class="t"><thead><tr><th>Tenant</th><th>First sales</th><th class="r">Months traded</th><th class="r">Space (sqm)</th><th class="r">Annualized sales / sqm</th></tr></thead><tbody>';
