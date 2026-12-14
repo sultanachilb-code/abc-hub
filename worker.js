@@ -137,7 +137,10 @@ const SLOTS = { MM: "Mall Manager / Senior Mall Manager", OM: "Operations Manage
 const SEC_COVER = { VRM: ["VRS"], ACM: ["ACS"] };
 const SEC_POSITIONS = { SM: { label: "Security Manager" }, HOS: { label: "Head of Security" }, SV: { label: "Site Visit Officer" } };   // Nov 2026: Site Visit Officer — one person, every flagship   // Nov 2026: Security Manager (one flagship) · Head of Security (every flagship)   // Security role: the Head of Security sees every flagship
 const TECH_POSITIONS = { TM: { label: "Technical Manager" }, HOT: { label: "Head of Technical" } };   // Nov 2026: same coverage as security (SEC_COVER)
-const posLabel = p => (POSITIONS[p] || TITLES[p] || SEC_POSITIONS[p] || TECH_POSITIONS[p] || {}).label || "";
+/* Dec 2026: the department stores (Dbayeh, Achrafieh, Verdun DS) call the operations team by store titles —
+   same position, same rights, only the name shown: Senior Mall Supervisor → Floor Manager, Mall Supervisor → Deputy Floor Manager */
+const DS_SITES = ["DBS", "ACS", "VRS"], DS_TITLES = { SMS: "Floor Manager", MS: "Deputy Floor Manager" };
+const posLabel = (p, site) => (site && DS_SITES.includes(site) && DS_TITLES[p]) || (POSITIONS[p] || TITLES[p] || SEC_POSITIONS[p] || TECH_POSITIONS[p] || {}).label || "";
 /* Which flagships an account can open */
 function sitesOf(u) {
   if (!u) return [];
@@ -310,7 +313,7 @@ const accessKey = u => ["ADVISOR", "DIRECTOR", "CDSO"].includes(u.role) ? "LEAD"
   : u.role === "TECHNICAL" ? (u.position === "HOT" ? "HOT" : "TECM") : u.role;
 
 /* Hub Training & Rollout */
-const RO_DEPS = { posKey: u => accessKey(u), posName: u => posLabel(u.position) || ROLES[u.role] || u.role, siteName: s => siteName(s), today: () => beirutToday() };
+const RO_DEPS = { posKey: u => accessKey(u), posName: u => posLabel(u.position, u.site_code) || ROLES[u.role] || u.role, siteName: s => siteName(s), today: () => beirutToday() };
 /* Morning email */
 const MB_DEPS = { get SITES() { return SITES; }, canSite: (...a) => canSite(...a), isFull: (...a) => isFull(...a), now: () => nowIso(), today: () => beirutToday(),
   raiseEvent: (...a) => raiseEvent(...a), audit: (...a) => audit(...a), notifyAdmins: (...a) => notifyAdmins(...a),
@@ -539,7 +542,7 @@ async function readSession(request, env) {
   /* An admin with a real role (e.g. Mall Supervisor · Verdun) keeps every administrator access in the hub at all times — all flagships, all tools, all edits —
      and is shown with the real position. The ABC logo + password only opens the Admin Control Center (administrator mode, /api/admin/*). */
   if (u.is_admin && u.role !== "ADMIN") {
-    u._real = { role: u.role, position: u.position, site: u.site_code || "", roleLabel: (POSITIONS[u.position] || TITLES[u.position] || {}).label || ROLES[u.role] || u.role };
+    u._real = { role: u.role, position: u.position, site: u.site_code || "", roleLabel: posLabel(u.position, u.site_code) || ROLES[u.role] || u.role };
     u.role = "ADMIN"; u._adminMode = !!u._admUnlocked;
   }
   return u;
@@ -562,7 +565,7 @@ const userOut = u => {
       : ALL_SITE_ROLES.includes(u.role) ? "All flagships" : "",
     sites: list, sitesLabel: list.length === Object.keys(SITES).length ? "All flagships" : list.map(c => SITES[c]).join(", "),
     full: isFull(u), mustChange: !!u.must_change,
-    position: u.position || "", positionLabel: posLabel(u.position), photoAt: u.photo_at || ""
+    position: u.position || "", positionLabel: posLabel(u.position, u.site_code), photoAt: u.photo_at || ""
   };
 };
 
@@ -857,12 +860,12 @@ async function route(request, env, ctx, url) {
   if (path.startsWith("ai/")) {   // ABCON, the Hub Assistant (free Workers AI): chat over the hub's data, shift summary
     const site = opsSite(me, method === "GET" ? url.searchParams.get("site") : body.site);
     const sub = (p, s2, extra = "") => opsRoute(env, me, p, "GET", {}, new URL(`${url.origin}/api/ops/${p}?site=${s2}${extra}`));
-    const r = await aiRoute(env, path, method, body, url, { me, site, can: rights(me, site), canSite, siteName, today: beirutToday, hm: beirutHM, posLabel: posLabel(me.position),
+    const r = await aiRoute(env, path, method, body, url, { me, site, can: rights(me, site), canSite, siteName, today: beirutToday, hm: beirutHM, posLabel: posLabel(me.position, me.site_code),
       canTeach: me.role === "ADMIN" || me.role === "MANAGER", sites: sitesMap(me), full: isFull(me),
       /* ABCON data router: hub users — name, position and flagships only (never email shown, phone or login data) */
       people: async want => { const { results } = await env.DB.prepare("SELECT email, full_name, role, position, site_code, sites FROM users WHERE active = 1 AND role <> 'ADMIN'").all();
         const rk = u => ({ ADVISOR: -10, DIRECTOR: -9, CDSO: -8 })[u.role] ?? ((TITLES[u.position] || POSITIONS[u.position] || {}).rank ?? 5);
-        return (results || []).map(u => ({ email: u.email, name: u.full_name, role: u.role, pos: posLabel(u.position) || ROLES[u.role] || u.role, sites: sitesOf(u), rk: rk(u) }))
+        return (results || []).map(u => ({ email: u.email, name: u.full_name, role: u.role, pos: posLabel(u.position, u.site_code) || ROLES[u.role] || u.role, sites: sitesOf(u), rk: rk(u) }))
           .filter(u => u.sites.some(s3 => want.includes(s3))).sort((a, b2) => a.rk - b2.rk); },
       snagReport: (from, to) => snagReport(env, CONNECTORS.snaglist.base, from, to),
       roleAllows: (u, app) => roleAllows(u, app),   // the same "who sees which tile" list as the hub (APP_ACCESS)
@@ -1207,7 +1210,7 @@ const DEFAULT_PASSWORD = "Abc@2026";   // the first password of new accounts (ch
 function welcomeMail(u, by, pw = "") {
   const first = escH(String(u.full_name || "").split(" ")[0] || "there"), F = "font-family:Calibri,Arial,sans-serif;";
   const sites = sitesOf(u), where = u.role === "ADVISOR" || u.role === "ADMIN" && !u.site_code ? "All flagships" : sites.map(c => "ABC " + (SITES[c] || c)).join(", ");
-  const pos = posLabel(u.position) || ROLES[u.role] || u.role, at = u.site_code ? " at " + (SITES[u.site_code] || u.site_code) : "";
+  const pos = posLabel(u.position, u.site_code) || ROLES[u.role] || u.role, at = u.site_code ? " at " + (SITES[u.site_code] || u.site_code) : "";
   const dot = (n, gold) => `<div style="width:24px;height:24px;border-radius:12px;background:${gold ? "#C8A24A" : "#4A1F73"};color:${gold ? "#2A0F45" : "#fff"};text-align:center;line-height:24px;font-weight:700;font-size:13px">${n}</div>`;
   const step = (n, b, t, gold) => `<tr><td valign="top" style="width:34px;padding:6px 0">${dot(n, gold)}</td><td style="${F}padding:6px 0;font-size:14px"><b>${b}</b> ${t}</td></tr>`;
   const row = (k, v) => `<tr><td style="${F}color:#6D6479;padding:3px 0;width:150px;font-size:14px">${k}</td><td style="${F}font-weight:700;font-size:14px">${v}</td></tr>`;
@@ -1914,7 +1917,7 @@ async function schedStaff(env, site) {
   const pos = new Map(order.map((o, i) => [o.email, { i, group: POSITIONS[o.group] && !POSITIONS[o.group].viewOnly ? o.group : "" }]));
   const rank = s => { const o = pos.get(s.email); return o ? o.i : 1000 + (POSITIONS[s.position].rank || 9) * 100; };
   return staff.map(s => { const o = pos.get(s.email); const g = o && o.group ? o.group : s.position;
-      return { ...s, title: s.positionLabel, position: g, positionLabel: POSITIONS[g].label }; })
+      return { ...s, title: s.positionLabel, position: g, positionLabel: posLabel(g, site) }; })
     .sort((a, b) => (POSITIONS[a.position].rank - POSITIONS[b.position].rank) || (rank(a) - rank(b)) || a.name.localeCompare(b.name));
 }
 async function siteStaff(env, site) {
@@ -1922,7 +1925,7 @@ async function siteStaff(env, site) {
     "SELECT email, full_name, role, position, site_code, sites FROM users WHERE active = 1").all();
   return (results || []).filter(u => u.site_code === site || canSite(u, site)).map(u => ({
     email: u.email, name: u.full_name, role: u.role, position: u.position || "",
-    positionLabel: posLabel(u.position) || ROLES[u.role] || u.role,
+    positionLabel: posLabel(u.position, u.site_code) || ROLES[u.role] || u.role,
     atSite: u.site_code === site && !MULTI_ROLES.includes(u.role)
   })).sort((a, b) => rankOf(a.position) - rankOf(b.position) || a.name.localeCompare(b.name));
 }
@@ -2169,13 +2172,13 @@ async function opsRoute(env, me, p, method, b, url) {
 
   if (p === "tdash/items") {   // Tenant Dashboard: which pages this user has
     return { items: { t360: roleAllows(me, "tenant360"), compliance: roleAllows(me, "compliance"), sales: roleAllows(me, "sales"), portal: roleAllows(me, "portal"),
-      tpdb: roleAllows(me, "tpdb"), mkt: roleAllows(me, "mkt"), memo: roleAllows(me, "memo") }, me: { name: me.full_name, position: posLabel(me.position) || ROLES[me.role] || me.role } };
+      tpdb: roleAllows(me, "tpdb"), mkt: roleAllows(me, "mkt"), memo: roleAllows(me, "memo") }, me: { name: me.full_name, position: posLabel(me.position, me.site_code) || ROLES[me.role] || me.role } };
   }
   if (p === "perf/summary") {   // Performance Dashboard (Nov 2026): one page for Performance + Monthly Pack + Executive Report + Snaglist Report — which pages this user has, and each flagship's status
     const lead = ["ADMIN", "ADVISOR", "DIRECTOR", "CDSO"].includes(me.role);
     const L = sitesOf(me), ctxL = { me, sitesOf, siteName, pullDay, today: beirutToday };
     const F = (await Promise.all(L.map(s => siteOverview(env, s, ctxL, beirutToday().slice(0, 7)).catch(() => null)))).filter(Boolean);
-    return { today: beirutToday(), me: { name: me.full_name, role: me.role, position: posLabel(me.position) || ROLES[me.role] || me.role }, sites: sitesMap(me),
+    return { today: beirutToday(), me: { name: me.full_name, role: me.role, position: posLabel(me.position, me.site_code) || ROLES[me.role] || me.role }, sites: sitesMap(me),
       items: { status: lead && roleAllows(me, "leadership"), restroom: roleAllows(me, "restroom") || lead, soft: lead && roleAllows(me, "leadership"), lpack: lead && roleAllows(me, "leadership"), pack: roleAllows(me, "pack"),
         snag: roleAllows(me, "snagreport") && (isFull(me) || (me.role === "SUPERVISOR" && me.position === "SMS")), accuracy: roleAllows(me, "accuracy") || lead },
       flagships: await Promise.all(F.map(async f => ({ site: f.site, name: f.siteName, light: f.light, attention: f.attention, occupancy: f.gla.occupancy, vacantUnits: f.gla.vacantUnits, fitout: f.gla.fitout,
@@ -2229,7 +2232,7 @@ async function opsRoute(env, me, p, method, b, url) {
   if (p.startsWith("lead/")) return leadershipRoute(env, p, method, b, url, { me, sitesOf, siteName, pullDay, today: beirutToday });   // Leadership dashboards feature
   /* ----- Tenant Management feature (modules/tenants.js) ----- */
   if (p.startsWith("tm/") || p === "compliance" || p.startsWith("fitout")) return tenantsRoute(env, p, method, b, url, { site, can, me, now: nowIso,
-    isAdmin: me.role === "ADMIN", siteName, raiseEvent, today: beirutToday, sites: sitesMap(me), position: posLabel(me.position) || ROLES[me.role] });
+    isAdmin: me.role === "ADMIN", siteName, raiseEvent, today: beirutToday, sites: sitesMap(me), position: posLabel(me.position, me.site_code) || ROLES[me.role] });
 
   /* ----- Data Accuracy Score feature (modules/accuracy.js) ----- */
   /* ----- Tenants Directory feature (modules/directory.js) ----- */
@@ -2265,7 +2268,7 @@ async function opsRoute(env, me, p, method, b, url) {
     return inductionRoute(env, p, method, b, url, { site, me, canSite, siteName, now: nowIso, canEdit: isFull(me) || (me.role === "SUPERVISOR" && me.position === "SMS"),
       team: async s2 => { const { results } = await env.DB.prepare("SELECT email, full_name, role, position, site_code, sites, photo_at FROM users WHERE active = 1 AND role IN ('MANAGER','SUPERVISOR','SECURITY','ADVISOR','DIRECTOR','CDSO')").all();
         const rk = u => ({ ADVISOR: -10, DIRECTOR: -9, CDSO: -8 })[u.role] ?? ((TITLES[u.position] || POSITIONS[u.position] || {}).rank ?? 6);
-        return (results || []).filter(u => sitesOf(u).includes(s2)).map(u => ({ email: u.email, name: u.full_name, role: u.role, pos: posLabel(u.position) || ROLES[u.role] || u.role,
+        return (results || []).filter(u => sitesOf(u).includes(s2)).map(u => ({ email: u.email, name: u.full_name, role: u.role, pos: posLabel(u.position, u.site_code) || ROLES[u.role] || u.role,
           code: u.position || "", rank: rk(u), photoAt: u.photo_at || "", leader: ["ADVISOR", "DIRECTOR", "CDSO"].includes(u.role) })).sort((a, b2) => a.rank - b2.rank || a.name.localeCompare(b2.name)); } });
   }
   if (p.startsWith("crm/")) {   // CRM handhelds sheet (modules/crm.js)
@@ -3168,7 +3171,7 @@ async function usageReport(env, days) {
   const ub = Object.fromEntries((byUser.results || []).map(r => [r.email, r]));
   const people = (users.results || []).map(u => ({
     email: u.email, name: u.full_name, role: ROLES[u.role] || u.role, site: u.site_code || "", siteName: u.site_code ? siteName(u.site_code) : "All",
-    position: POSITIONS[u.position] ? POSITIONS[u.position].label : "", active: !!u.active,
+    position: POSITIONS[u.position] ? posLabel(u.position, u.site_code) : "", active: !!u.active,
     opens: ub[u.email] ? ub[u.email].n - ub[u.email].signins : 0, signins: ub[u.email] ? ub[u.email].signins : 0,
     last: ub[u.email] ? ub[u.email].last : (u.last_login_at || ""), top: topApp[u.email] ? topApp[u.email].app : ""
   })).sort((a, b) => b.opens - a.opens || (b.last > a.last ? 1 : -1));
