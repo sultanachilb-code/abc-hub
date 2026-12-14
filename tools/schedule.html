@@ -147,7 +147,9 @@ dialog.arr{width:min(560px,calc(100% - 20px))}
 let CTX = null, WEEK = null, DATA = null, DIRTY = new Map(), DIRTY_NOTES = new Map();
 /* Nov 2026: Property Advisor, Malls Director and CDSO see their flagships in one table, view only (ALLV); "ALL" in the picker */
 let ALLV = false, LEADV = false, COVON = false, COVD = null, COVDAY = -1, AVIEW = "sched", ACOV = null, ASEL = "", ADAY = null;
-const PRESETS = ["08:00-16:00", "10:00-18:00", "11:00-19:00", "12:00-20:00", "14:00-22:00", "16:00-24:00", "07:00-15:00", "15:00-23:00", "23:00-07:00"];
+const PRESETS_ALL = ["08:00-16:00", "10:00-18:00", "11:00-19:00", "12:00-20:00", "14:00-22:00", "16:00-24:00", "07:00-15:00", "15:00-23:00", "23:00-07:00"];
+/* Dec 2026: Verdun Department Store's two fixed shifts come first; the usual shifts and custom hours stay below */
+const SITE_SHIFTS = { VRS: ["09:00-17:00", "14:30-22:30"] };
 const TARGET = 48;
 const days = () => [...Array(7)].map((_, i) => D.add(WEEK, i));
 const key = (email, day) => `${email}|${day}`;
@@ -340,8 +342,9 @@ function openPicker(email, day){
   const d = $("#pick");
   d.innerHTML = `<div class="dlg-h"><b>${esc(p.name)}</b><small>${D.long(day)}</small></div>
     <div class="dlg-b">
-      <span class="lbl">Shift</span>
-      <div class="presets">${PRESETS.map(v => `<button data-v="${v}" class="${shiftClass(v)}">${v.split("-").map(short).join("–")}</button>`).join("")}</div>
+      ${SITE_SHIFTS[CTX.site] ? `<span class="lbl">Store shifts</span><div class="presets" style="grid-template-columns:repeat(2,1fr)">${SITE_SHIFTS[CTX.site].map(v => `<button data-v="${v}" class="${shiftClass(v)}">${v.split("-").map(short).join("–")}</button>`).join("")}</div>` : ""}
+      <span class="lbl">${SITE_SHIFTS[CTX.site] ? "Other shifts" : "Shift"}</span>
+      <div class="presets">${PRESETS_ALL.map(v => `<button data-v="${v}" class="${shiftClass(v)}">${v.split("-").map(short).join("–")}</button>`).join("")}</div>
       <span class="lbl">Custom hours</span>
       <div class="custom"><select class="sel" id="cS">${times.slice(0, -1).map(t => `<option ${t === cs ? "selected" : ""}>${t}</option>`).join("")}</select>
         <span class="muted">to</span><select class="sel" id="cE">${times.slice(1).concat(["00:30","01:00","02:00","07:00"]).map(t => `<option ${t === ce ? "selected" : ""}>${t}</option>`).join("")}</select>
