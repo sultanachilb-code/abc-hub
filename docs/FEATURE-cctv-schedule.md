@@ -20,3 +20,4 @@ Under the operations table of **Operations Schedule**, each flagship has a **CCT
 - `GET ops/today` returns `cctv` (today's CCTV shifts + last night's overnight carry-over); the home **Day to Day Operations**
   timeline draws them in their own lane under "Team on shift", light red `#E57373` with dark red text, legend "CCTV on shift".
   Same switch as the shift lane (Landing pages → lane "shift").
+- 16 Dec 2026: the CCTV Team section always shows on the schedule for everyone who opens it (operations team included), with an empty note until security adds names.
