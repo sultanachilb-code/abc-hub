@@ -30,3 +30,11 @@ Under the operations table of **Operations Schedule**, each flagship has a **CCT
   `POST ops/cctv/staff` takes `team`; `GET ops/schedule` returns `lp`.
 - Usual shift presets and custom hours (no team presets). Included in Copy / Clear week and in the WhatsApp picture.
 - Not on the Day to Day timeline (CCTV only).
+
+## Security Schedule, aligned tables (16 Dec 2026)
+- New roster **Security Schedule** (team `sec`, keys `sec:<id>`), first under the operations team, dark slate header, kept by security (`rights().sec`).
+- Security (Security Manager, deputy, supervisors) can also edit the **Liban Park Team** (`rights().lp` = opsLead or security).
+- CCTV and Security shifts use the operations shift colours (morning / midday / evening / night); only the header keeps the team colour.
+  Liban Park keeps its blue cells.
+- Every schedule table uses the same columns (`table.grid.al` + colgroup: name 230 px, 7 equal days, total 72 px), so they line up.
+- Order on the page and in the WhatsApp picture: Operations → Security → CCTV → Liban Park.
