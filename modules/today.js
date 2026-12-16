@@ -91,6 +91,21 @@ export async function todayRoute(env, d) {
     if (isShift(y)) { const [f, t] = y.split("-"); if (t <= f && t !== "00:00") shifts.push({ name: p.name, first: first(p.name), email: p.email, pos: p.position, title: p.title || p.positionLabel, from: "00:00", to: t, carry: true }); }
   }
 
+  /* ----- CCTV team (Dec 2026): same bars, their own lane — names kept by security, cells in cctv_cells ----- */
+  const cctv = [];
+  try {
+    const [cs, cc] = await Promise.all([
+      env.DB.prepare("SELECT id, name FROM cctv_staff WHERE site = ? AND active = 1 ORDER BY sort, id").bind(site).all(),
+      env.DB.prepare("SELECT day, sid, val FROM cctv_cells WHERE site = ? AND day IN (?, ?)").bind(site, day, yday).all()
+    ]);
+    const CC = new Map((cc.results || []).map(c => [c.day + "|" + c.sid, c.val]));
+    for (const r of cs.results || []) {
+      const id = "cctv:" + r.id, v = CC.get(day + "|" + id) || "", y = CC.get(yday + "|" + id) || "";
+      if (isShift(v)) { const [f, t] = v.split("-"); cctv.push({ name: r.name, first: first(r.name), title: "CCTV", from: f, to: t <= f ? "24:00" : t, overnight: t <= f }); }
+      if (isShift(y)) { const [f, t] = y.split("-"); if (t <= f && t !== "00:00") cctv.push({ name: r.name, first: first(r.name), title: "CCTV", from: "00:00", to: t, carry: true }); }
+    }
+  } catch {}   // tables not created yet (no CCTV roster at any flagship)
+
   /* ----- handover of today: each hand-off with its time ----- */
   let handover = null;
   if (hov) {
@@ -122,7 +137,7 @@ export async function todayRoute(env, d) {
 
   return {
     site, siteName: d.siteName(site), day, now: d.hm(),
-    shifts, off,
+    shifts, off, cctv,
     handover, reminders, restroom, closing,
     meetings, events: items.filter(x => x.kind !== "mom"),
     actions: { open: Number(acts && acts.n || 0), late: Number(acts && acts.late || 0) },

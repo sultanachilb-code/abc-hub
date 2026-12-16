@@ -498,6 +498,7 @@ main section.d2d h2{margin:0;font-size:.82rem;font-weight:800;letter-spacing:.1e
 .d2d-hr span.pm{background:rgba(123,75,176,.035)}
 .d2d-ln{position:relative;height:30px}
 .d2d-ln.gap{margin-top:8px}
+.d2d-b.cctv{color:#5C1414}
 .d2d-b{position:absolute;top:3px;height:24px;border-radius:7px;font-size:.7rem;font-weight:700;color:#fff;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:24px;text-align:left;
   background:var(--c);box-shadow:0 1px 0 rgba(0,0,0,.06);transition:transform .15s,box-shadow .15s,opacity .2s;cursor:pointer}
 .d2d-b:hover,.d2d-b:focus-visible{transform:translateY(-1px);box-shadow:0 6px 14px rgba(42,15,69,.22);z-index:3}
@@ -2973,6 +2974,11 @@ function d2dHtml(){
   let ci = 0;
   const shiftBars = [...groups.values()].sort((a, b) => hmM(a.from) - hmM(b.from)).map(g => ({ t: "shift", from: g.from, to: g.to, carry: g.carry, g,
     c: SH_COL[g.carry ? 2 : (ci++ % SH_COL.length)], label: `${g.carry ? "→ " + g.to : g.from + "–" + (g.to === "24:00" ? "00:00" : g.to)} · ${g.people.map(p => p.first).join(", ")}` }));
+  /* Dec 2026: CCTV team on shift — its own lane, light red */
+  const cgroups = new Map();
+  for (const s of D.cctv || []){ const k = `${s.from}-${s.to}${s.carry ? "c" : ""}`; if (!cgroups.has(k)) cgroups.set(k, { from: s.from, to: s.to, carry: s.carry, cctv: true, people: [] }); cgroups.get(k).people.push(s); }
+  const cctvBars = [...cgroups.values()].sort((a, b) => hmM(a.from) - hmM(b.from)).map(g => ({ t: "shift", from: g.from, to: g.to, carry: g.carry, g, cls: "cctv",
+    c: g.carry ? "#D98880" : "#E57373", label: `CCTV ${g.carry ? "→ " + g.to : g.from + "–" + (g.to === "24:00" ? "00:00" : g.to)} · ${g.people.map(p => p.first).join(", ")}` }));
   /* contractor access — information only: one small dot at the time each contractor attended ("Attended 09:12"); several within 20 minutes share one dot */
   const mm0 = m => `${String(Math.min(23, Math.floor(m / 60))).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const conG = [];
@@ -3001,7 +3007,7 @@ function d2dHtml(){
     c: x.kind === "mom" ? "#8A5A1F" : x.kind === "marketing" ? "#C2185B" : "#2F6F7E", label: (x.kind === "mom" ? "MOM · " : "") + x.title }));
   const allDay = [...(has("mom") ? D.meetings : []), ...D.events].filter(x => !x.from);
   /* hours shown: from 06:00 (earlier if needed) to midnight */
-  const all = [...shiftBars, ...conBars, ...evBars, ...mfBars, ...ptBars];
+  const all = [...shiftBars, ...cctvBars, ...conBars, ...evBars, ...mfBars, ...ptBars];
   const h0 = Math.min(6, ...all.filter(b => !b.carry).map(b => Math.floor(hmM(b.from) / 60))), h1 = 24, span = (h1 - h0) * 60;
   const hs = String(h0).padStart(2, "0") + ":00";
   all.forEach(b => { if (hmM(b.from) < h0 * 60) b.from = hs; });   // last night's shift: shown from the left edge
@@ -3026,6 +3032,7 @@ function d2dHtml(){
   if (rrBars.length) lanes += lane([rrBars], false);
   if (dlBars.length) lanes += d2dPack(dlBars, 3).map(r => `<div class="d2d-ln">${r.map(b => { BARS.push(b); return `<button class="d2d-dl ${b.st}" data-b="${BARS.length - 1}" style="left:${X(b.to)}" title="${esc(b.label)}">${esc(b.label)}</button>`; }).join("")}</div>`).join("");
   if (has("schedule") && laneOn("shift")) lanes += lane(d2dPack(shiftBars, 4), !!lanes);
+  if (has("schedule") && laneOn("shift") && cctvBars.length) lanes += lane(d2dPack(cctvBars, 3), true);
   if (mfBars.length) lanes += lane(d2dPack(mfBars, 3), !!lanes);
   if (ptBars.length) lanes += lane([ptBars], !mfBars.length && !!lanes);
   if (qpDots.length) lanes += d2dPack(qpDots, 2).map((r, k) => `<div class="d2d-ln ${k === 0 ? "gap" : ""}">${r.map(b => { BARS.push(b);
@@ -3052,7 +3059,7 @@ function d2dHtml(){
   return `<section class="d2d" id="d2d">${head}${chips ? `<div class="d2d-day">${chips}</div>` : ""}
     <div class="d2d-sc"><div class="d2d-tr" style="--n:${h1 - h0};--mw:${(h1 - h0) * 46}px"><div class="d2d-hr">${hours}</div>${lanes}${pins}${empty}
       <div class="d2d-now" style="left:${X(now)}"><b>NOW ${esc(now)}</b></div></div></div>
-    <div class="d2d-leg">${has("schedule") && laneOn("shift") ? `<span><i style="background:#4A1F73"></i>Team on shift</span>` : ""}${mfBars.length ? `<span><i style="background:#B5452B"></i>Malfunctions</span>` : ""}${ptBars.length ? `<span><i style="background:#2E8B57"></i>Security patrol rounds</span>` : ""}${qpDots.length ? `<span><i class="pn" style="background:#1E8A4C"></i>Quick Pass approved</span>` : ""}${conDots.length ? `<span><i class="pn" style="background:#8C8398"></i>Contractor attended</span>` : ""}${gBars.length && laneOn("gate") ? `<span><i class="pn" style="background:#8C8398"></i>Refused at the gate</span>` : ""}${tcBars.length ? `<span><i style="background:#8E2B2B"></i>Tenant closing</span>` : ""}${evBars.length ? `<span><i style="background:#8A5A1F"></i>Meetings & events</span>` : ""}${has("handover") && laneOn("handover") ? `<span><i class="pn"></i>Handover · dashed line = handed over</span>` : ""}${rrBars.length ? `<span><i style="background:#2F6F7E"></i>Restroom windows</span>` : ""}${dlBars.length ? `<span><i style="background:transparent;border:2px solid var(--brand-2)"></i>Deadlines</span>` : ""}</div>
+    <div class="d2d-leg">${has("schedule") && laneOn("shift") ? `<span><i style="background:#4A1F73"></i>Team on shift</span>` : ""}${has("schedule") && laneOn("shift") && cctvBars.length ? `<span><i style="background:#E57373"></i>CCTV on shift</span>` : ""}${mfBars.length ? `<span><i style="background:#B5452B"></i>Malfunctions</span>` : ""}${ptBars.length ? `<span><i style="background:#2E8B57"></i>Security patrol rounds</span>` : ""}${qpDots.length ? `<span><i class="pn" style="background:#1E8A4C"></i>Quick Pass approved</span>` : ""}${conDots.length ? `<span><i class="pn" style="background:#8C8398"></i>Contractor attended</span>` : ""}${gBars.length && laneOn("gate") ? `<span><i class="pn" style="background:#8C8398"></i>Refused at the gate</span>` : ""}${tcBars.length ? `<span><i style="background:#8E2B2B"></i>Tenant closing</span>` : ""}${evBars.length ? `<span><i style="background:#8A5A1F"></i>Meetings & events</span>` : ""}${has("handover") && laneOn("handover") ? `<span><i class="pn"></i>Handover · dashed line = handed over</span>` : ""}${rrBars.length ? `<span><i style="background:#2F6F7E"></i>Restroom windows</span>` : ""}${dlBars.length ? `<span><i style="background:transparent;border:2px solid var(--brand-2)"></i>Deadlines</span>` : ""}</div>
     ${laneOn("tiles") ? d2dCards(apps, D, nm) : ""}</section>`;
 }
 function d2dCards(apps, D, nm){
@@ -3102,7 +3109,7 @@ function d2dPop(b, el){
   $("#d2dPop") && $("#d2dPop").remove();
   const box = $("#d2d"); if (!box) return;
   let h = "", app = "";
-  if (b.t === "shift"){ app = "schedule"; h = `<h4>${esc(b.g.from)} – ${esc(b.g.to === "24:00" ? "00:00" : b.g.to)}${b.carry ? " (from last night)" : ""}</h4>${b.g.people.map(p => `<p><b style="color:var(--text)">${esc(p.name)}</b> · ${esc(p.title || "")}</p>`).join("")}`; }
+  if (b.t === "shift"){ app = "schedule"; h = `<h4>${b.g.cctv ? "CCTV team · " : ""}${esc(b.g.from)} – ${esc(b.g.to === "24:00" ? "00:00" : b.g.to)}${b.carry ? " (from last night)" : ""}</h4>${b.g.people.map(p => `<p><b style="color:var(--text)">${esc(p.name)}</b> · ${esc(p.title || "")}</p>`).join("")}`; }
   else if (b.t === "con"){ const v = b.v; app = "contractors";
     h = `<h4>${esc(v.company)}</h4><p>${esc([v.tenant !== v.company ? v.tenant : "", v.work].filter(Boolean).join(" · "))}</p><p>Permit ${esc(v.from || "—")} – ${esc(v.to || "—")}${v.workers ? " · " + v.workers + " workers" : ""}</p>
       <p><em class="${v.overdue ? "al" : v.state === "onsite" ? "ok" : v.late ? "warn" : "mu"}">${v.overdue ? "Over permit time" : v.state === "onsite" ? "On site since " + esc(v.inAt) : v.state === "left" ? "Left at " + esc(v.outAt) : v.late ? "Late — not checked in" : "Expected"}</em></p>`; }

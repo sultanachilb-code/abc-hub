@@ -37,6 +37,9 @@ table.grid{border-collapse:separate;border-spacing:0;width:100%;min-width:900px}
 .cell.dirty{box-shadow:inset 0 0 0 2px var(--gold)}
 .s-am{background:rgba(64,156,255,.12)} .s-mid{background:rgba(46,184,114,.12)} .s-pm{background:rgba(123,75,176,.14)} .s-nt{background:rgba(70,70,90,.16)}
 /* Dec 2026: CCTV team roster under the operations schedule */
+.cctv-t thead th{background:#F4C7C3!important;color:#5C1414!important} .cctv-t thead th.today{background:#E57373!important;color:#fff!important}
+.cctv-t td.cx{background:rgba(229,115,115,.18)} .cctv-t td.cx.dk{background:rgba(229,115,115,.32)}
+@media print{ .cctv-t thead th,.cctv-t td.cx{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
 .cctv-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0 8px}
 .cctv-h h2{font-size:1rem;margin:0;letter-spacing:.02em} .cctv-h small{color:var(--muted);font-size:.78rem}
 .cctv-n{display:flex;align-items:center;gap:6px} .cctv-n b{flex:1}
@@ -355,7 +358,8 @@ function cctvHtml(d){
   if (!L.length && !can) return "";
   const head = `<thead><tr><th class="name">CCTV team</th>${d.map(x => `<th class="${x === CTX.today ? "today" : ""}">${D.dow(x)}<small>${D.fmt(x)}</small></th>`).join("")}<th>T.hrs</th></tr></thead>`;
   const body = L.map((p, i) => {
-    const { cells, total } = rowCells(p.email, d);
+    const { total } = rowCells(p.email, d);
+    const cells = rowCells(p.email, d).cells.replace(/<td class="s-(am|mid|pm|nt)">/g, (m, k) => `<td class="cx${k === "nt" ? " dk" : ""}">`);   // CCTV shifts in light red (night a shade darker)
     const tcls = total === TARGET ? "ok" : total > TARGET ? "over" : total ? "under" : "";
     const tools = can ? `<button class="mini noprint" data-cm="up" data-id="${p.id}" title="Move up" ${i ? "" : "disabled"}>↑</button><button class="mini noprint" data-cm="ren" data-id="${p.id}" title="Rename">✎</button><button class="mini noprint" data-cm="del" data-id="${p.id}" title="Remove">✕</button>` : "";
     return `<tr><td class="name"><div class="cctv-n"><b>${esc(p.name)}</b>${tools}</div><small>CCTV</small></td>${cells}<td class="hrs ${tcls}">${total || "—"}</td></tr>`;
@@ -367,7 +371,7 @@ function cctvHtml(d){
       return `<td><b class="${m ? "" : "cov-bad"}">${m}</b> D · <b class="${e ? "" : "cov-bad"}">${e}</b> E · <b class="${n ? "" : "cov-bad"}">${n}</b> N</td>`; }).join("")}<td></td></tr></tfoot>` : "";
   const add = can ? `<button class="cctv-add noprint" id="cctvAdd">＋ Add CCTV team member</button>` : "";
   return `<div class="cctv-h"><h2>📹 CCTV Team</h2><small>${can ? "Kept by the flagship's security — names stay every week" : "Kept by the flagship's security · view only"}</small></div>` +
-    (L.length ? `<div class="tbl-wrap"><table class="grid">${head}<tbody>${body}</tbody>${foot}</table></div>` : `<div class="card empty" style="padding:14px">No CCTV team members yet.</div>`) + add;
+    (L.length ? `<div class="tbl-wrap"><table class="grid cctv-t">${head}<tbody>${body}</tbody>${foot}</table></div>` : `<div class="card empty" style="padding:14px">No CCTV team members yet.</div>`) + add;
 }
 async function cctvOp(o){
   try { const r = await api("ops/cctv/staff", { site: CTX.site, ...o }); DATA.cctv = r.cctv; render(); }
