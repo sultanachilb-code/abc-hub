@@ -22,3 +22,11 @@ Under the operations table of **Operations Schedule**, each flagship has a **CCT
   Same switch as the shift lane (Landing pages → lane "shift").
 - 16 Dec 2026: the CCTV Team section always shows on the schedule for everyone who opens it (operations team included), with an empty note until security adds names.
 - 16 Dec 2026: the WhatsApp schedule picture includes the CCTV Team (light red section with its own on-duty line) under the operations team.
+
+## Liban Park Team (16 Dec 2026)
+- Second name-only roster under the CCTV Team, every flagship, **blue** (header `#CFE0F5`, shifts `rgba(61,124,201,.16)`).
+- Kept by the flagship's management and Senior Mall Supervisor (`rights().lp` = opsLead); everyone else who opens the schedule sees it.
+- Same table: `cctv_staff` gets a `team` column (`cctv` | `lp`, migration meta `cctv:v2`); cells in `cctv_cells` keyed `lp:<id>`.
+  `POST ops/cctv/staff` takes `team`; `GET ops/schedule` returns `lp`.
+- Usual shift presets and custom hours (no team presets). Included in Copy / Clear week and in the WhatsApp picture.
+- Not on the Day to Day timeline (CCTV only).

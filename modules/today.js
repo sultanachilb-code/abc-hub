@@ -95,7 +95,8 @@ export async function todayRoute(env, d) {
   const cctv = [];
   try {
     const [cs, cc] = await Promise.all([
-      env.DB.prepare("SELECT id, name FROM cctv_staff WHERE site = ? AND active = 1 ORDER BY sort, id").bind(site).all(),
+      env.DB.prepare("SELECT id, name FROM cctv_staff WHERE site = ? AND active = 1 AND team = 'cctv' ORDER BY sort, id").bind(site).all()
+        .catch(() => env.DB.prepare("SELECT id, name FROM cctv_staff WHERE site = ? AND active = 1 ORDER BY sort, id").bind(site).all()),   // before the team column exists
       env.DB.prepare("SELECT day, sid, val FROM cctv_cells WHERE site = ? AND day IN (?, ?)").bind(site, day, yday).all()
     ]);
     const CC = new Map((cc.results || []).map(c => [c.day + "|" + c.sid, c.val]));
