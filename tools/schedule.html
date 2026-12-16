@@ -39,10 +39,14 @@ table.grid{border-collapse:separate;border-spacing:0;width:100%;min-width:900px}
 /* Dec 2026: CCTV team roster under the operations schedule */
 .cctv-t thead th{background:#F4C7C3!important;color:#5C1414!important} .cctv-t thead th.today{background:#E57373!important;color:#fff!important}
 .cctv-t td.cx{background:rgba(229,115,115,.18)} .cctv-t td.cx.dk{background:rgba(229,115,115,.32)}
+/* Security Schedule — dark slate header, operations shift colours */
+.sec-t thead th{background:#2F3B52!important;color:#fff!important} .sec-t thead th.today{background:#51607E!important}
+/* Dec 2026: every schedule table lines up — same name column, same 7 day columns, same total column */
+table.grid.al{table-layout:fixed;min-width:900px} table.grid.al col.c-n{width:230px} table.grid.al col.c-t{width:72px}
 /* Liban Park team — blue */
 .lp-t thead th{background:#CFE0F5!important;color:#0C2D57!important} .lp-t thead th.today{background:#3D7CC9!important;color:#fff!important}
 .lp-t td.cx{background:rgba(61,124,201,.16)} .lp-t td.cx.dk{background:rgba(61,124,201,.30)}
-@media print{ .cctv-t thead th,.cctv-t td.cx,.lp-t thead th,.lp-t td.cx{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
+@media print{ .cctv-t thead th,.cctv-t td.cx,.lp-t thead th,.lp-t td.cx,.sec-t thead th{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
 .cctv-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0 8px}
 .cctv-h h2{font-size:1rem;margin:0;letter-spacing:.02em} .cctv-h small{color:var(--muted);font-size:.78rem}
 .cctv-n{display:flex;align-items:center;gap:6px} .cctv-n b{flex:1}
@@ -173,10 +177,14 @@ function shiftClass(v){ const s = hm(v.split("-")[0]); return s < 5 || s >= 19 ?
 const CCTV_SHIFTS = ["07:00-15:00", "15:00-23:00", "23:00-07:00", "07:00-19:00", "19:00-07:00"];
 /* Dec 2026: name-only team rosters under the operations team — CCTV (security keeps it) and Liban Park (operations keeps it) */
 const TEAMS = {
-  cctv: { title: "CCTV Team", short: "CCTV", icon: "📹", cls: "cctv-t", by: "the flagship's security", presets: CCTV_SHIFTS, png: ["#F4C7C3", "#5C1414", "#FBE3E1", "#F5C9C6", "#8A3B36"] },
-  lp:   { title: "Liban Park Team", short: "Liban Park", icon: "🅿️", cls: "lp-t", by: "the flagship's management / Senior Mall Supervisor", presets: null, png: ["#CFE0F5", "#0C2D57", "#E4EEFA", "#C9DCF3", "#2C5A8F"] }
+  sec:  { title: "Security Schedule", short: "Security", icon: "🛡️", cls: "sec-t", by: "the flagship's security", presets: CCTV_SHIFTS, opsColours: true, png: ["#2F3B52", "#FFFFFF", "#EEF0F5", null, null] },
+  cctv: { title: "CCTV Team", short: "CCTV", icon: "📹", cls: "cctv-t", by: "the flagship's security", presets: CCTV_SHIFTS, opsColours: true, png: ["#F4C7C3", "#5C1414", "#FBE3E1", null, null] },
+  lp:   { title: "Liban Park Team", short: "Liban Park", icon: "🅿️", cls: "lp-t", by: "the flagship's management, Senior Mall Supervisor and security", presets: null, png: ["#CFE0F5", "#0C2D57", "#E4EEFA", "#C9DCF3", "#2C5A8F"] }
 };
-const teamOf = e => { const m = /^(cctv|lp):/.exec(String(e || "")); return m ? m[1] : ""; };
+const TEAM_ORDER = ["sec", "cctv", "lp"];   // under the operations team
+const COLS = `<colgroup><col class="c-n">${"<col>".repeat(7)}<col class="c-t"></colgroup>`;
+const teamsHtml = d => TEAM_ORDER.map(t => teamHtml(t, d)).join("");
+const teamOf = e => { const m = /^(cctv|lp|sec):/.exec(String(e || "")); return m ? m[1] : ""; };
 const isCctv = e => !!teamOf(e);
 const valOf = (email, day) => DIRTY.has(key(email, day)) ? DIRTY.get(key(email, day)) : (DATA.map[key(email, day)] || "");
 
@@ -203,9 +211,9 @@ async function load(){
   DATA.map = Object.fromEntries(DATA.cells.map(c => [key(c.email, c.day), c.val]));
   DATA.noteMap = Object.fromEntries(DATA.notes.map(n => [n.day, n.note]));
   if (LEADV) DATA.can = { ...DATA.can, schedule: false, scheduleOwn: false };   // leadership: view only
-  if (LEADV) { DATA.can.cctv = false; DATA.can.lp = false; }
-  DATA.cctv = DATA.cctv || []; DATA.lp = DATA.lp || [];
-  $("#editTools").classList.toggle("hidden", !(DATA.can.schedule || DATA.can.cctv || DATA.can.lp));
+  if (LEADV) { DATA.can.cctv = false; DATA.can.lp = false; DATA.can.sec = false; }
+  DATA.cctv = DATA.cctv || []; DATA.lp = DATA.lp || []; DATA.sec = DATA.sec || [];
+  $("#editTools").classList.toggle("hidden", !(DATA.can.schedule || DATA.can.cctv || DATA.can.lp || DATA.can.sec));
   $("#arrBtn").classList.toggle("hidden", !DATA.can.schedule);
   $("#covBtn").classList.remove("hidden"); $("#allSw").classList.add("hidden"); loadCov();
   if (!DATA.can.schedule && DATA.can.scheduleOwn && !$("#ownHint")) $("#board").insertAdjacentHTML("beforebegin", `<p id="ownHint" class="muted noprint" style="font-size:.82rem;margin:0 0 8px">Tap a day on <b>your own line</b> to fill your shift, then <b>Save changes</b>.</p>`);
@@ -321,7 +329,7 @@ function render(){
   const d = days(), can = DATA.can.schedule;
   if (!DATA.staff.length){
     $("#board").innerHTML = `<div class="card empty">No operations staff at ${esc(CTX.siteName)} yet.<br>
-      Add people in <b>Hub administration → People &amp; roles</b> with a position — Senior Mall Supervisor, Mall Supervisor or Mall Officer — and they appear here automatically.</div>` + teamHtml("cctv", d) + teamHtml("lp", d);
+      Add people in <b>Hub administration → People &amp; roles</b> with a position — Senior Mall Supervisor, Mall Supervisor or Mall Officer — and they appear here automatically.</div>` + teamsHtml(d);
     savebar(); return;
   }
   let groups = [], lastPos = null;
@@ -340,7 +348,7 @@ function render(){
       let am = 0, pm = 0;
       DATA.staff.forEach(p => { const v = valOf(p.email, x); if (!v.includes("-")) return; const [a, b] = v.split("-").map(hm); if (a < 12) am++; if (b >= 20 || b <= a) pm++; });
       return `<td><b class="${am ? "" : "cov-bad"}">${am}</b> AM · <b class="${pm ? "" : "cov-bad"}">${pm}</b> PM</td>`; }).join("")}<td></td></tr></tfoot>`;
-  $("#board").innerHTML = `<div class="tbl-wrap"><table class="grid">${head}<tbody>${notes}${body}</tbody>${foot}</table></div>` + teamHtml("cctv", d) + teamHtml("lp", d);
+  $("#board").innerHTML = `<div class="tbl-wrap"><table class="grid al">${COLS}${head}<tbody>${notes}${body}</tbody>${foot}</table></div>` + teamsHtml(d);
   savebar();
 }
 function savebar(){
@@ -367,7 +375,7 @@ function teamHtml(t, d){
   const head = `<thead><tr><th class="name">${T.title}</th>${d.map(x => `<th class="${x === CTX.today ? "today" : ""}">${D.dow(x)}<small>${D.fmt(x)}</small></th>`).join("")}<th>T.hrs</th></tr></thead>`;
   const body = L.map((p, i) => {
     const r = rowCells(p.email, d), total = r.total;
-    const cells = r.cells.replace(/<td class="s-(am|mid|pm|nt)">/g, (m, k) => `<td class="cx${k === "nt" ? " dk" : ""}">`);   // the team's colour (night a shade darker)
+    const cells = T.opsColours ? r.cells : r.cells.replace(/<td class="s-(am|mid|pm|nt)">/g, (m, k) => `<td class="cx${k === "nt" ? " dk" : ""}">`);   // operations shift colours, or the team's colour (night a shade darker)
     const tcls = total === TARGET ? "ok" : total > TARGET ? "over" : total ? "under" : "";
     const tools = can ? `<button class="mini noprint" data-cm="up" data-t="${t}" data-id="${p.id}" title="Move up" ${i ? "" : "disabled"}>↑</button><button class="mini noprint" data-cm="ren" data-t="${t}" data-id="${p.id}" title="Rename">✎</button><button class="mini noprint" data-cm="del" data-t="${t}" data-id="${p.id}" title="Remove">✕</button>` : "";
     return `<tr><td class="name"><div class="cctv-n"><b>${esc(p.name)}</b>${tools}</div><small>${T.short}</small></td>${cells}<td class="hrs ${tcls}">${total || "—"}</td></tr>`;
@@ -379,7 +387,7 @@ function teamHtml(t, d){
       return `<td><b class="${m ? "" : "cov-bad"}">${m}</b> D · <b class="${e ? "" : "cov-bad"}">${e}</b> E · <b class="${n ? "" : "cov-bad"}">${n}</b> N</td>`; }).join("")}<td></td></tr></tfoot>` : "";
   const add = can ? `<button class="cctv-add noprint" data-add="${t}">＋ Add ${T.short} team member</button>` : "";
   return `<div class="cctv-h"><h2>${T.icon} ${T.title}</h2><small>${can ? `Kept by ${T.by} — names stay every week` : `Kept by ${T.by} · view only`}</small></div>` +
-    (L.length ? `<div class="tbl-wrap"><table class="grid ${T.cls}">${head}<tbody>${body}</tbody>${foot}</table></div>` : `<div class="card empty" style="padding:14px">No ${T.short} team members yet${can ? "" : ` — ${T.by} adds them`}.</div>`) + add;
+    (L.length ? `<div class="tbl-wrap"><table class="grid al ${T.cls}">${COLS}${head}<tbody>${body}</tbody>${foot}</table></div>` : `<div class="card empty" style="padding:14px">No ${T.short} team members yet${can ? "" : ` — ${T.by} adds them`}.</div>`) + add;
 }
 async function cctvOp(o){
   try { const r = await api("ops/cctv/staff", { site: CTX.site, ...o }); DATA[r.team || "cctv"] = r.list || r.cctv; render(); }
@@ -458,7 +466,7 @@ $("#copyBtn").onclick = async () => {
 };
 $("#clearBtn").onclick = async () => {
   if (!(await confirmBox("Clear this week?", "All shifts shown this week are removed when you save.", "Clear"))) return;
-  const rows = (DATA.can.schedule ? DATA.staff : []).concat(DATA.can.cctv ? DATA.cctv : [], DATA.can.lp ? DATA.lp : []);
+  const rows = (DATA.can.schedule ? DATA.staff : []).concat(...TEAM_ORDER.map(t => DATA.can[t] ? DATA[t] : []));
   days().forEach(x => rows.forEach(p => { const k = key(p.email, x); if (DATA.map[k]) DIRTY.set(k, ""); }));
   render();
 };
@@ -545,7 +553,7 @@ function schedulePng(){
   let groups = [], last = null;
   DATA.staff.forEach(p => { if (p.position !== last){ groups.push({ label: p.positionLabel, people: [] }); last = p.position; } groups[groups.length - 1].people.push(p); });
   const rows = groups.reduce((n, g) => n + 1 + g.people.length, 0);
-  const TL = ["cctv", "lp"].filter(t => (DATA[t] || []).length), cctvH = TL.reduce((h, t) => h + 16 + (RH - 18) + DATA[t].length * RH + 40, 0);   // Dec 2026: CCTV and Liban Park teams under the operations team
+  const TL = TEAM_ORDER.filter(t => (DATA[t] || []).length), cctvH = TL.reduce((h, t) => h + 16 + (RH - 18) + DATA[t].length * RH + 40, 0);   // Dec 2026: CCTV and Liban Park teams under the operations team
   const width = W + CW * 7 + TW, top = 92, height = top + HH + 34 + rows * RH - groups.length * 18 + 40 + cctvH + 46;
   const c = document.createElement("canvas"); c.width = width * S; c.height = height * S;
   const x = c.getContext("2d"); x.scale(S, S);
@@ -597,18 +605,20 @@ function schedulePng(){
       d.forEach((dd, i) => {
         const v = DATA.map[key(p.email, dd)] || "", cx = W + i * CW;
         if (v.includes("-")){ const [a, b] = v.split("-"); tot += hoursOf(v); const s0 = hm(a);
-          cellRect(cx, y, CW, RH, s0 >= 19 || s0 < 5 ? ntBg : rowBg); text(`${a}–${b}`, cx + CW / 2, y + 20, F("bold", 14), hFg); text(`${hoursOf(v)}h`, cx + CW / 2, y + 37, F("", 11), sub); }
+          if (TEAMS[t].opsColours){ cellRect(cx, y, CW, RH, s0 >= 19 || s0 < 5 ? "#E4E4EC" : s0 < 10 ? "#E3EEFF" : s0 < 14 ? "#E1F5EA" : "#ECE3F6"); text(`${a}–${b}`, cx + CW / 2, y + 20, F("bold", 14), "#221A2E"); text(`${hoursOf(v)}h`, cx + CW / 2, y + 37, F("", 11), "#6D6479"); }
+          else { cellRect(cx, y, CW, RH, s0 >= 19 || s0 < 5 ? ntBg : rowBg); text(`${a}–${b}`, cx + CW / 2, y + 20, F("bold", 14), hFg); text(`${hoursOf(v)}h`, cx + CW / 2, y + 37, F("", 11), sub); } }
         else if (v){ const [bg, fg] = CODE[v] || ["#eee", "#333"]; cellRect(cx, y, CW, RH, bg); text(v, cx + CW / 2, y + 20, F("bold", 14), fg); text(((CTX.codes[v] || {}).label || "").replace(/\s*\(.*\)/, ""), cx + CW / 2, y + 37, F("", 11), fg); }
         else { cellRect(cx, y, CW, RH, "#fff"); text("—", cx + CW / 2, y + RH / 2, F("", 14), "#B9B0C6"); }
       });
       cellRect(W + 7 * CW, y, TW, RH, "#fff"); text(tot ? String(tot) : "—", W + 7 * CW + TW / 2, y + RH / 2, F("bold", 15), "#221A2E");
       y += RH;
     }
-    cellRect(0, y, W, 40, rowBg); text(`${TEAMS[t].short} on duty`, 12, y + 20, F("bold", 13), hFg, "left");
+    const fFg = hFg === "#FFFFFF" ? hBg : hFg;
+    cellRect(0, y, W, 40, rowBg); text(`${TEAMS[t].short} on duty`, 12, y + 20, F("bold", 13), fFg, "left");
     d.forEach((dd, i) => { let m = 0, e = 0, n = 0;
       CC.forEach(p => { const v = DATA.map[key(p.email, dd)] || ""; if (!v.includes("-")) return; const [a, b] = v.split("-").map(hm); const end = b <= a ? b + 24 : b;
         if (a < 15 && end > 7) m++; if (a < 23 && end > 15) e++; if (a >= 19 || a < 5 || end > 24) n++; });
-      cellRect(W + i * CW, y, CW, 40, rowBg); text(`${m} D · ${e} E · ${n} N`, W + i * CW + CW / 2, y + 20, F("bold", 12), hFg); });
+      cellRect(W + i * CW, y, CW, 40, rowBg); text(`${m} D · ${e} E · ${n} N`, W + i * CW + CW / 2, y + 20, F("bold", 12), fFg); });
     cellRect(W + 7 * CW, y, TW, 40, rowBg); y += 40;
   }
   text(`ABC Property Hub · shared by ${CTX.me.name} · ${new Date().toLocaleString("en-GB", { timeZone: "Asia/Beirut", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`, 12, y + 22, F("", 12), "#6D6479", "left");
@@ -618,7 +628,7 @@ async function shareWhatsApp(){
   if (DIRTY.size || DIRTY_NOTES.size) return toast("Save your changes first", true);
   const d = days();
   const name = `Schedule ${CTX.siteName} ${d[0]} to ${d[6]}.png`;
-  const caption = `${CTX.siteName} — Operations Weekly Schedule${(DATA.cctv || []).length ? " + CCTV team" : ""}${(DATA.lp || []).length ? " + Liban Park team" : ""} ${D.fmt(d[0])} – ${D.fmt(d[6], { year: "numeric" })}`;
+  const caption = `${CTX.siteName} — Operations Weekly Schedule${(DATA.sec || []).length ? " + Security" : ""}${(DATA.cctv || []).length ? " + CCTV team" : ""}${(DATA.lp || []).length ? " + Liban Park team" : ""} ${D.fmt(d[0])} – ${D.fmt(d[6], { year: "numeric" })}`;
   const blob = await schedulePng();
   const file = new File([blob], name, { type: "image/png" });
   /* phones (and Windows/Mac with WhatsApp installed): the share sheet → WhatsApp → pick the group */

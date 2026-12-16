@@ -1968,7 +1968,8 @@ function rights(me, site) {
     schedule: opsLead,
     scheduleOwn: team && me.role === "SUPERVISOR",
     cctv: me.role === "ADMIN" || (mine && me.role === "SECURITY" && me.position !== "SV"),
-    lp: opsLead,   // Dec 2026: Liban Park (parking) team roster — the flagship's managers and Senior Mall Supervisor   // Dec 2026: CCTV team roster — Security Manager, deputy / supervisors, Head of Security   // the operations team fills its own shifts (the whole schedule stays with the Manager / Senior Mall Supervisor)
+    lp: opsLead || me.role === "ADMIN" || (mine && me.role === "SECURITY" && me.position !== "SV"),   // Dec 2026: Liban Park team — management, Senior Mall Supervisor and security
+    sec: me.role === "ADMIN" || (mine && me.role === "SECURITY" && me.position !== "SV"),   // Dec 2026: Security Schedule (Security Manager, deputy…) — kept by security   // Dec 2026: CCTV team roster — Security Manager, deputy / supervisors, Head of Security   // the operations team fills its own shifts (the whole schedule stays with the Manager / Senior Mall Supervisor)
     mom: team,
     handover: mine && me.role !== "SECURITY" && me.role !== "TECHNICAL" && !wh,
     feedback: mine && !wh,                 // anyone at the flagship can log tenant feedback
@@ -2416,8 +2417,9 @@ async function opsRoute(env, me, p, method, b, url) {
      Names only (no hub accounts), kept by the flagship's security; their shifts live in cctv_cells, keyed "cctv:<id>",
      so nothing else that reads the operations schedule (brief, today, emails, data explorer) sees them. */
   if (p === "cctv/staff" && method === "POST") {
-    const team = b.team === "lp" ? "lp" : "cctv";   // Dec 2026: same roster for the Liban Park team
-    if (!can[team]) throw fail(team === "lp" ? "Only the flagship's management or Senior Mall Supervisor can change the Liban Park team" : "Only the flagship's security (Security Manager, deputy or supervisor) can change the CCTV team", 403);
+    const team = ["lp", "sec"].includes(b.team) ? b.team : "cctv";   // Dec 2026: same roster for the Liban Park team and the Security Schedule
+    const TN = { cctv: "CCTV team", lp: "Liban Park team", sec: "Security Schedule" };
+    if (!can[team]) throw fail(`You can't change the ${TN[team]} of this flagship`, 403);
     await cctvTables(env);
     const op = String(b.op || ""), id = Number(b.id) || 0, name = String(b.name || "").replace(/\s+/g, " ").trim().slice(0, 60);
     if (op === "add") { if (!name) throw fail("Type the name");
@@ -2430,7 +2432,7 @@ async function opsRoute(env, me, p, method, b, url) {
       const i = L.indexOf(id), j = i + (Number(b.dir) < 0 ? -1 : 1);
       if (i >= 0 && j >= 0 && j < L.length) { [L[i], L[j]] = [L[j], L[i]]; await env.DB.batch(L.map((x, k) => env.DB.prepare("UPDATE cctv_staff SET sort = ? WHERE id = ?").bind(k + 1, x))); }
     } else throw fail("Unknown action");
-    await audit(env, { me, site, tool: "schedule", ref: team, label: `${team === "lp" ? "Liban Park" : "CCTV"} team · ${op}${name ? " · " + name : ""}`, action: "update", changes: [] }).catch(() => {});
+    await audit(env, { me, site, tool: "schedule", ref: team, label: `${TN[team]} · ${op}${name ? " · " + name : ""}`, action: "update", changes: [] }).catch(() => {});
     return { team, list: await cctvStaff(env, site, team), cctv: team === "cctv" ? await cctvStaff(env, site) : undefined };
   }
 
@@ -2445,7 +2447,7 @@ async function opsRoute(env, me, p, method, b, url) {
     const staff = await schedStaff(env, site);   // order and sections set with "Arrange"
     await cctvTables(env);
     const cc = await env.DB.prepare("SELECT day, sid AS email, val FROM cctv_cells WHERE site = ? AND day BETWEEN ? AND ?").bind(site, from, to).all();
-    return { site, staff, cctv: await cctvStaff(env, site), lp: await cctvStaff(env, site, "lp"), cells: (cells.results || []).concat(cc.results || []), notes: notes.results || [], can, groups: Object.fromEntries(Object.entries(POSITIONS).filter(([, v]) => !v.viewOnly).map(([k, v]) => [k, v.label])) };
+    return { site, staff, cctv: await cctvStaff(env, site), lp: await cctvStaff(env, site, "lp"), sec: await cctvStaff(env, site, "sec"), cells: (cells.results || []).concat(cc.results || []), notes: notes.results || [], can, groups: Object.fromEntries(Object.entries(POSITIONS).filter(([, v]) => !v.viewOnly).map(([k, v]) => [k, v.label])) };
   }
   if (p === "coverage" && method === "GET") {   // Supervisor coverage timeline (Upcoming - Testing): SMS / MS shifts of one week, read-only, everyone
     const from = q("from"), to = q("to");
@@ -2464,17 +2466,17 @@ async function opsRoute(env, me, p, method, b, url) {
   }
   if (p === "schedule" && method === "POST") {
     const ownOnly = !can.schedule && can.scheduleOwn;   // a team member: only their own row, no day notes
-    if (!can.schedule && !ownOnly && !can.cctv && !can.lp) throw fail("Only the flagship's Manager or Senior Mall Supervisor can edit the schedule", 403);
+    if (!can.schedule && !ownOnly && !can.cctv && !can.lp && !can.sec) throw fail("Only the flagship's Manager or Senior Mall Supervisor can edit the schedule", 403);
     const all = Array.isArray(b.cells) ? b.cells : [];
-    const cctvIn = all.filter(c => /^(cctv|lp):\d+$/.test(String(c.email || "")));   // CCTV and Liban Park teams
-    b.cells = all.filter(c => !/^(cctv|lp):/.test(String(c.email || "")));
+    const cctvIn = all.filter(c => /^(cctv|lp|sec):\d+$/.test(String(c.email || "")));   // CCTV and Liban Park teams
+    b.cells = all.filter(c => !/^(cctv|lp|sec):/.test(String(c.email || "")));
     if (ownOnly) { b.cells = b.cells.filter(c => String(c.email || "").toLowerCase() === me.email.toLowerCase()); b.notes = []; }
     if (!can.schedule && !ownOnly) { b.cells = []; b.notes = []; }   // security: the CCTV team only
     const staff = new Set((await siteStaff(env, site)).filter(s => s.atSite).map(s => s.email));
     const ops = [];
     if (cctvIn.length) {
       await cctvTables(env);
-      const ids = new Set([...(can.cctv ? await cctvStaff(env, site) : []), ...(can.lp ? await cctvStaff(env, site, "lp") : [])].map(x => x.email));
+      const ids = new Set([...(can.cctv ? await cctvStaff(env, site) : []), ...(can.lp ? await cctvStaff(env, site, "lp") : []), ...(can.sec ? await cctvStaff(env, site, "sec") : [])].map(x => x.email));
       if (cctvIn.some(c => !ids.has(c.email))) throw fail("You can only edit the team rosters you keep", 403);
       for (const c of cctvIn.slice(0, 800)) {
         if (!isDay(c.day) || !ids.has(c.email)) continue;
