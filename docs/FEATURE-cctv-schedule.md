@@ -21,3 +21,4 @@ Under the operations table of **Operations Schedule**, each flagship has a **CCT
   timeline draws them in their own lane under "Team on shift", light red `#E57373` with dark red text, legend "CCTV on shift".
   Same switch as the shift lane (Landing pages → lane "shift").
 - 16 Dec 2026: the CCTV Team section always shows on the schedule for everyone who opens it (operations team included), with an empty note until security adds names.
+- 16 Dec 2026: the WhatsApp schedule picture includes the CCTV Team (light red section with its own on-duty line) under the operations team.
