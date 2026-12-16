@@ -355,7 +355,6 @@ function rowCells(id, d){
 /* Dec 2026: CCTV team — names kept by the flagship's security, they stay every week */
 function cctvHtml(d){
   const L = DATA.cctv || [], can = DATA.can.cctv;
-  if (!L.length && !can) return "";
   const head = `<thead><tr><th class="name">CCTV team</th>${d.map(x => `<th class="${x === CTX.today ? "today" : ""}">${D.dow(x)}<small>${D.fmt(x)}</small></th>`).join("")}<th>T.hrs</th></tr></thead>`;
   const body = L.map((p, i) => {
     const { total } = rowCells(p.email, d);
@@ -371,7 +370,7 @@ function cctvHtml(d){
       return `<td><b class="${m ? "" : "cov-bad"}">${m}</b> D · <b class="${e ? "" : "cov-bad"}">${e}</b> E · <b class="${n ? "" : "cov-bad"}">${n}</b> N</td>`; }).join("")}<td></td></tr></tfoot>` : "";
   const add = can ? `<button class="cctv-add noprint" id="cctvAdd">＋ Add CCTV team member</button>` : "";
   return `<div class="cctv-h"><h2>📹 CCTV Team</h2><small>${can ? "Kept by the flagship's security — names stay every week" : "Kept by the flagship's security · view only"}</small></div>` +
-    (L.length ? `<div class="tbl-wrap"><table class="grid cctv-t">${head}<tbody>${body}</tbody>${foot}</table></div>` : `<div class="card empty" style="padding:14px">No CCTV team members yet.</div>`) + add;
+    (L.length ? `<div class="tbl-wrap"><table class="grid cctv-t">${head}<tbody>${body}</tbody>${foot}</table></div>` : `<div class="card empty" style="padding:14px">No CCTV team members yet${can ? "" : " — the flagship's security adds them"}.</div>`) + add;
 }
 async function cctvOp(o){
   try { const r = await api("ops/cctv/staff", { site: CTX.site, ...o }); DATA.cctv = r.cctv; render(); }
