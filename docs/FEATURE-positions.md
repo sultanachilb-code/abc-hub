@@ -57,3 +57,10 @@ The Security Manager of a mall is also responsible for security at the departmen
 - `sitesOf` gives him both flagships: hub data, the flagship picker, the automatic emails of both, and the Incident Report scope (both flagships).
 - In Incident Report settings, "Security Manager" ticked for a type reaches him for incidents at the department store too.
 - Hierarchy page: the Verdun DS and Achrafieh DS Security Manager boxes are dotted links to the mall's Security Manager. The Head of Security's list shows "Verdun Mall + Verdun DS".
+
+## Switched-on tools always get a tile (16 Dec 2026)
+- A tool switched **ON** in Who sees what (position · flagship · person) now shows as a tile in its folder on the home screen,
+  also when apps.js keeps it without a tile (`hidden: true`, opened from inside another tool). Before, it was only found by searching.
+- Saving: a tool switched ON is stored as an explicit `true`, also when the built-in rule (apps.js ACCESS) already allows it,
+  so the home knows the administrator chose it (`toolOverrides` → `[true, …]`). OFF and "back to default" work as before.
+- Tools switched on before this change and equal to the built-in rule were not stored: switch them off and on once to give them a tile.
