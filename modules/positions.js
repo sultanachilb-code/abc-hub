@@ -185,7 +185,10 @@ export async function posAdmin(env, method, b, me, d) {
             : part === "mail" ? mailOn(key, "", id, { def: all.def, site: {} }) : sysRightsOf(key, "", sub, { def: all.def, site: {} })[id])
           : part === "tools" ? !!d.legacyAllows(POS_USER[key], id) : part === "mail" ? (MAIL_DEF[key] || []).includes(id) : sysBase(key, sub)[id];
         const h = holder(), box = part === "sys" ? ((h.sys = h.sys || {})[sub] = h.sys[sub] || {}) : (h[part] = h[part] || {});
-        if (val === null || val === without) delete box[id]; else box[id] = val;
+        /* Dec 2026: a tool switched ON is kept as an explicit "on" (also when the built-in rule already allows it),
+           so the home shows its tile in its folder — tools that have no tile of their own included */
+        const keepOn = part === "tools" && val === true && !(site && dig(all.def, key, "tools", id) === true);
+        if (val === null || (val === without && !keepOn)) delete box[id]; else box[id] = val;
       }
     }
     /* drop empty objects */

@@ -1487,6 +1487,9 @@ function startHub(){
       const ov = (ME.toolsOv || {})[a.id]; if (ov) return !!ov[0];   // Positions & landing pages → Who sees what (position · flagship · this person)
       if (c && Array.isArray(c.access)) return c.access.includes(key);   // Who sees what / Tools control: chosen positions
       return (a.group === "Upcoming - Testing" && !TEST_ADMIN.includes(a.id)) || !ACC[a.id] || ACC[a.id].includes(key); });
+  /* Dec 2026: a tool switched ON in Positions & landing pages (position · flagship · this person) shows as a tile in its folder,
+     also when apps.js keeps it without a tile (hidden: opened from inside another tool) — before, it was only found by searching */
+  if (role !== "ADMIN") APPS = APPS.map(a => { const ov = (ME.toolsOv || {})[a.id]; return a.hidden && ov && ov[0] ? Object.assign({}, a, { hidden: false }) : a; });
   if (ME.viewAs && !document.getElementById("vaBar")) {   // Admin Control: View as (read-only)
     const v = document.createElement("div"); v.id = "vaBar";
     v.style.cssText = "position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;background:#2A0F45;color:#fff;border-radius:14px;padding:9px 10px 9px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:.84rem;max-width:calc(100% - 24px)";
