@@ -14,3 +14,9 @@ Under the operations table of **Operations Schedule**, each flagship has a **CCT
   from `sched_cells`, so the brief, Today, schedule emails and the data explorer still read the operations team only.
 - **API:** `GET ops/schedule` also returns `cctv` and the CCTV cells; `POST ops/schedule` saves `cctv:<id>` cells for security;
   `POST ops/cctv/staff` `{op: add | rename | remove | move}`.
+
+## Light red + Day to Day timeline (16 Dec 2026)
+- The CCTV table on the schedule is light red (header `#F4C7C3`, shifts `rgba(229,115,115,.18)`, night shifts a shade darker).
+- `GET ops/today` returns `cctv` (today's CCTV shifts + last night's overnight carry-over); the home **Day to Day Operations**
+  timeline draws them in their own lane under "Team on shift", light red `#E57373` with dark red text, legend "CCTV on shift".
+  Same switch as the shift lane (Landing pages → lane "shift").
