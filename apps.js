@@ -49,7 +49,7 @@ window.HUB = {
      Only the admin settings pages listed here stay admin-only. Keep TESTING_OPEN in worker.js in line. */
   TESTING_ADMIN_ONLY: ["moments", "seasons"],
   ACCESS: {
-    "schedule":        ["MM",  "OM",  "SMS",  "MS",  "MO",  "WH",  "LEAD"],
+    "schedule":        ["MM",  "OM",  "SMS",  "MS",  "MO",  "WH",  "SEC", "SECM", "HOS", "LEAD"],
     "mom":             ["MM",  "OM",  "SMS",  "MS",  "MO",  "WH",  "LEAD"],
     "handover":        ["MM",  "OM",  "SMS",  "MS",  "MO",  "WH",  "LEAD"],
     "contractors":     ["OM",  "SMS",  "MS",  "MO",  "SEC","SECM", "HOS", "LEAD"],

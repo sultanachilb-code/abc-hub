@@ -35,7 +35,13 @@ table.grid{border-collapse:separate;border-spacing:0;width:100%;min-width:900px}
 .cell:hover{background:rgba(123,75,176,.08)}
 .cell.ro{cursor:default}.cell.ro:hover{background:none}
 .cell.dirty{box-shadow:inset 0 0 0 2px var(--gold)}
-.s-am{background:rgba(64,156,255,.12)} .s-mid{background:rgba(46,184,114,.12)} .s-pm{background:rgba(123,75,176,.14)}
+.s-am{background:rgba(64,156,255,.12)} .s-mid{background:rgba(46,184,114,.12)} .s-pm{background:rgba(123,75,176,.14)} .s-nt{background:rgba(70,70,90,.16)}
+/* Dec 2026: CCTV team roster under the operations schedule */
+.cctv-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0 8px}
+.cctv-h h2{font-size:1rem;margin:0;letter-spacing:.02em} .cctv-h small{color:var(--muted);font-size:.78rem}
+.cctv-n{display:flex;align-items:center;gap:6px} .cctv-n b{flex:1}
+.cctv-n .mini{border:1px solid var(--line);border-radius:7px;width:24px;height:24px;font-size:.75rem;line-height:1;color:var(--muted);background:var(--surface)}
+.cctv-add{border:1px dashed var(--line);border-radius:10px;padding:8px 12px;font-weight:700;color:var(--brand-2);background:transparent;width:100%;text-align:left}
 .c-OFF{background:#E5484D;color:#fff} .c-VAC,.c-SICK,.c-DEATH,.c-UL{background:#FFC000;color:#3B2A00}
 .c-HOLI{background:#8E6BD8;color:#fff} .c-TRAIN{background:#2F80ED;color:#fff} .c-OTH{background:#1F9E8F;color:#fff}
 .hrs{font-weight:800;font-variant-numeric:tabular-nums;padding:0 10px;min-width:64px}
@@ -53,7 +59,7 @@ table.grid{border-collapse:separate;border-spacing:0;width:100%;min-width:900px}
 .picker .custom{display:flex;gap:8px;align-items:center;margin-bottom:6px}
 .picker .custom .sel{flex:1}
 @media print{ .tbl-wrap{border:0;overflow:visible} table.grid{min-width:0;font-size:10px} .grid thead th{background:#2A0F45!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .c-OFF,.c-VAC,.c-SICK,.c-DEATH,.c-UL,.c-HOLI,.c-TRAIN,.c-OTH,.s-am,.s-mid,.s-pm{-webkit-print-color-adjust:exact;print-color-adjust:exact} .ptitle{display:block!important} }
+  .c-OFF,.c-VAC,.c-SICK,.c-DEATH,.c-UL,.c-HOLI,.c-TRAIN,.c-OTH,.s-am,.s-mid,.s-pm,.s-nt{-webkit-print-color-adjust:exact;print-color-adjust:exact} .ptitle{display:block!important} }
 @media (max-width:640px){ .grid .name{min-width:118px;padding:8px} .grid .name small{display:none} .legend{font-size:.72rem;gap:4px 10px} .weekbar .range{min-width:0;font-size:.92rem} }
 .ptitle{display:none;font-weight:800;font-size:16px;margin-bottom:8px}
 /* Nov 2026: supervisor coverage strip + leadership view (all their flagships in one table) */
@@ -156,7 +162,10 @@ const key = (email, day) => `${email}|${day}`;
 const hm = t => { const [h, m] = t.split(":").map(Number); return h + m / 60; };
 function hoursOf(v){ if (!v || !v.includes("-")) return 0; const [a, b] = v.split("-").map(hm); let h = b - a; if (h <= 0) h += 24; return h; }
 const short = t => { const [h, m] = t.split(":"); return m === "00" ? h : `${h}:${m}`; };
-function shiftClass(v){ const s = hm(v.split("-")[0]); return s < 10 ? "s-am" : s < 14 ? "s-mid" : "s-pm"; }
+function shiftClass(v){ const s = hm(v.split("-")[0]); return s < 5 || s >= 19 ? "s-nt" : s < 10 ? "s-am" : s < 14 ? "s-mid" : "s-pm"; }
+/* Dec 2026: CCTV team — 3 × 8 h and the 12-hour day / overnight shifts */
+const CCTV_SHIFTS = ["07:00-15:00", "15:00-23:00", "23:00-07:00", "07:00-19:00", "19:00-07:00"];
+const isCctv = e => String(e || "").startsWith("cctv:");
 const valOf = (email, day) => DIRTY.has(key(email, day)) ? DIRTY.get(key(email, day)) : (DATA.map[key(email, day)] || "");
 
 async function boot(site){
@@ -167,7 +176,7 @@ async function boot(site){
   $("#siteBox").innerHTML = many ? `<select class="sel" id="siteSel" aria-label="Flagship"><option value="ALL" ${ALLV ? "selected" : ""}>${LEADV ? "All my flagships" : "All flagships"}</option>${Object.entries(CTX.sites).map(([c, n]) => `<option value="${c}" ${!ALLV && c === CTX.site ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`
     : siteSelect(CTX, s => { if (DIRTY.size && !confirm("Discard unsaved changes?")) return; DIRTY.clear(); boot(s); });
   if (many) setTimeout(() => { const sl = $("#siteSel"); if (sl) sl.onchange = () => { if (DIRTY.size && !confirm("Discard unsaved changes?")) return; DIRTY.clear(); boot(sl.value); }; }, 0);
-  $("#legend").innerHTML = [["s-am","Morning start"],["s-mid","Midday start"],["s-pm","Evening start"]].map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join("") +
+  $("#legend").innerHTML = [["s-am","Morning start"],["s-mid","Midday start"],["s-pm","Evening start"],["s-nt","Night start"]].map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join("") +
     Object.entries(CTX.codes).map(([c, o]) => `<span><i class="c-${c}"></i>${c} · ${esc(o.label)}</span>`).join("");
   WEEK = WEEK || D.monday(CTX.today);
   await load();
@@ -182,7 +191,10 @@ async function load(){
   DATA.map = Object.fromEntries(DATA.cells.map(c => [key(c.email, c.day), c.val]));
   DATA.noteMap = Object.fromEntries(DATA.notes.map(n => [n.day, n.note]));
   if (LEADV) DATA.can = { ...DATA.can, schedule: false, scheduleOwn: false };   // leadership: view only
-  $("#editTools").classList.toggle("hidden", !DATA.can.schedule);
+  if (LEADV) DATA.can.cctv = false;
+  DATA.cctv = DATA.cctv || [];
+  $("#editTools").classList.toggle("hidden", !(DATA.can.schedule || DATA.can.cctv));
+  $("#arrBtn").classList.toggle("hidden", !DATA.can.schedule);
   $("#covBtn").classList.remove("hidden"); $("#allSw").classList.add("hidden"); loadCov();
   if (!DATA.can.schedule && DATA.can.scheduleOwn && !$("#ownHint")) $("#board").insertAdjacentHTML("beforebegin", `<p id="ownHint" class="muted noprint" style="font-size:.82rem;margin:0 0 8px">Tap a day on <b>your own line</b> to fill your shift, then <b>Save changes</b>.</p>`);
   render();
@@ -297,8 +309,8 @@ function render(){
   const d = days(), can = DATA.can.schedule;
   if (!DATA.staff.length){
     $("#board").innerHTML = `<div class="card empty">No operations staff at ${esc(CTX.siteName)} yet.<br>
-      Add people in <b>Hub administration → People &amp; roles</b> with a position — Senior Mall Supervisor, Mall Supervisor or Mall Officer — and they appear here automatically.</div>`;
-    return;
+      Add people in <b>Hub administration → People &amp; roles</b> with a position — Senior Mall Supervisor, Mall Supervisor or Mall Officer — and they appear here automatically.</div>` + cctvHtml(d);
+    savebar(); return;
   }
   let groups = [], lastPos = null;
   DATA.staff.forEach(s => { if (s.position !== lastPos){ groups.push({ label: s.positionLabel, people: [] }); lastPos = s.position; } groups[groups.length - 1].people.push(s); });
@@ -307,17 +319,7 @@ function render(){
       const v = DIRTY_NOTES.has(x) ? DIRTY_NOTES.get(x) : (DATA.noteMap[x] || "");
       return `<td>${can ? `<input data-note="${x}" value="${esc(v)}" placeholder="—" maxlength="120">` : `<small style="display:block;padding:7px 4px;font-size:.74rem">${esc(v)}</small>`}</td>`; }).join("")}<td></td></tr>`;
   const body = groups.map(g => `<tr class="grp"><td class="name">${esc(g.label)}</td><td colspan="8"></td></tr>` + g.people.map(p => {
-      let total = 0;
-      const cells = d.map(x => {
-        const v = valOf(p.email, x); total += hoursOf(v);
-        const can = mayEdit(p.email);   // the Manager / Senior Mall Supervisor edit every row, each team member their own
-        const dirty = DIRTY.has(key(p.email, x)) ? "dirty" : "";
-        let inner = "", cls = "";
-        if (v.includes("-")){ const [a, b] = v.split("-"); inner = `${short(a)}–${short(b)}<small>${hoursOf(v)}h</small>`; cls = shiftClass(v); }
-        else if (v){ inner = `${esc(v)}<small>${esc((CTX.codes[v] || {}).label || "")}</small>`; cls = "c-" + v; }
-        else inner = can ? `<small class="muted">+</small>` : "";
-        return `<td class="${cls}"><button class="cell ${can ? "" : "ro"} ${dirty}" data-e="${esc(p.email)}" data-d="${x}" ${can ? "" : "tabindex=-1"}>${inner}</button></td>`;
-      }).join("");
+      const { cells, total } = rowCells(p.email, d);   // the Manager / Senior Mall Supervisor edit every row, each team member their own
       const tcls = total === TARGET ? "ok" : total > TARGET ? "over" : total ? "under" : "";
       return `<tr class="${p.email === CTX.me.email ? "me" : ""}"><td class="name"><b>${esc(p.name)}</b><small>${esc(p.title || p.positionLabel)}</small></td>${cells}<td class="hrs ${tcls}">${total || "—"}</td></tr>`;
     }).join("")).join("");
@@ -326,9 +328,50 @@ function render(){
       let am = 0, pm = 0;
       DATA.staff.forEach(p => { const v = valOf(p.email, x); if (!v.includes("-")) return; const [a, b] = v.split("-").map(hm); if (a < 12) am++; if (b >= 20 || b <= a) pm++; });
       return `<td><b class="${am ? "" : "cov-bad"}">${am}</b> AM · <b class="${pm ? "" : "cov-bad"}">${pm}</b> PM</td>`; }).join("")}<td></td></tr></tfoot>`;
-  $("#board").innerHTML = `<div class="tbl-wrap"><table class="grid">${head}<tbody>${notes}${body}</tbody>${foot}</table></div>`;
+  $("#board").innerHTML = `<div class="tbl-wrap"><table class="grid">${head}<tbody>${notes}${body}</tbody>${foot}</table></div>` + cctvHtml(d);
+  savebar();
+}
+function savebar(){
   $("#savebar").classList.toggle("hidden", !(DIRTY.size || DIRTY_NOTES.size));
   $("#saveBtn").textContent = `Save changes (${DIRTY.size + DIRTY_NOTES.size})`;
+}
+/* one row of shifts (operations or CCTV) */
+function rowCells(id, d){
+  let total = 0;
+  const cells = d.map(x => {
+    const v = valOf(id, x); total += hoursOf(v);
+    const can = mayEdit(id), dirty = DIRTY.has(key(id, x)) ? "dirty" : "";
+    let inner = "", cls = "";
+    if (v.includes("-")){ const [a, b] = v.split("-"); inner = `${short(a)}–${short(b)}<small>${hoursOf(v)}h</small>`; cls = shiftClass(v); }
+    else if (v){ inner = `${esc(v)}<small>${esc((CTX.codes[v] || {}).label || "")}</small>`; cls = "c-" + v; }
+    else inner = can ? `<small class="muted">+</small>` : "";
+    return `<td class="${cls}"><button class="cell ${can ? "" : "ro"} ${dirty}" data-e="${esc(id)}" data-d="${x}" ${can ? "" : "tabindex=-1"}>${inner}</button></td>`;
+  }).join("");
+  return { cells, total };
+}
+/* Dec 2026: CCTV team — names kept by the flagship's security, they stay every week */
+function cctvHtml(d){
+  const L = DATA.cctv || [], can = DATA.can.cctv;
+  if (!L.length && !can) return "";
+  const head = `<thead><tr><th class="name">CCTV team</th>${d.map(x => `<th class="${x === CTX.today ? "today" : ""}">${D.dow(x)}<small>${D.fmt(x)}</small></th>`).join("")}<th>T.hrs</th></tr></thead>`;
+  const body = L.map((p, i) => {
+    const { cells, total } = rowCells(p.email, d);
+    const tcls = total === TARGET ? "ok" : total > TARGET ? "over" : total ? "under" : "";
+    const tools = can ? `<button class="mini noprint" data-cm="up" data-id="${p.id}" title="Move up" ${i ? "" : "disabled"}>↑</button><button class="mini noprint" data-cm="ren" data-id="${p.id}" title="Rename">✎</button><button class="mini noprint" data-cm="del" data-id="${p.id}" title="Remove">✕</button>` : "";
+    return `<tr><td class="name"><div class="cctv-n"><b>${esc(p.name)}</b>${tools}</div><small>CCTV</small></td>${cells}<td class="hrs ${tcls}">${total || "—"}</td></tr>`;
+  }).join("");
+  const foot = L.length ? `<tfoot><tr><td class="name">On duty</td>${d.map(x => {
+      let m = 0, e = 0, n = 0;
+      L.forEach(p => { const v = valOf(p.email, x); if (!v.includes("-")) return; const [a, b] = v.split("-").map(hm); const end = b <= a ? b + 24 : b;
+        if (a < 15 && end > 7) m++; if (a < 23 && end > 15) e++; if (a >= 19 || a < 5 || end > 24) n++; });
+      return `<td><b class="${m ? "" : "cov-bad"}">${m}</b> D · <b class="${e ? "" : "cov-bad"}">${e}</b> E · <b class="${n ? "" : "cov-bad"}">${n}</b> N</td>`; }).join("")}<td></td></tr></tfoot>` : "";
+  const add = can ? `<button class="cctv-add noprint" id="cctvAdd">＋ Add CCTV team member</button>` : "";
+  return `<div class="cctv-h"><h2>📹 CCTV Team</h2><small>${can ? "Kept by the flagship's security — names stay every week" : "Kept by the flagship's security · view only"}</small></div>` +
+    (L.length ? `<div class="tbl-wrap"><table class="grid">${head}<tbody>${body}</tbody>${foot}</table></div>` : `<div class="card empty" style="padding:14px">No CCTV team members yet.</div>`) + add;
+}
+async function cctvOp(o){
+  try { const r = await api("ops/cctv/staff", { site: CTX.site, ...o }); DATA.cctv = r.cctv; render(); }
+  catch (e){ toast(e.message, true); }
 }
 
 /* ----- cell picker ----- */
@@ -336,17 +379,19 @@ let target = null;
 const times = [...Array(37)].map((_, i) => { const m = 360 + i * 30; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`; }); // 06:00 → 24:00
 function openPicker(email, day){
   target = { email, day };
-  const p = DATA.staff.find(s => s.email === email);
+  const cc = isCctv(email);
+  const p = (cc ? DATA.cctv : DATA.staff).find(s => s.email === email);
   const cur = valOf(email, day);
   const [cs, ce] = cur.includes("-") ? cur.split("-") : ["08:00", "16:00"];
   const d = $("#pick");
   d.innerHTML = `<div class="dlg-h"><b>${esc(p.name)}</b><small>${D.long(day)}</small></div>
     <div class="dlg-b">
-      ${SITE_SHIFTS[CTX.site] ? `<span class="lbl">Store shifts</span><div class="presets" style="grid-template-columns:repeat(2,1fr)">${SITE_SHIFTS[CTX.site].map(v => `<button data-v="${v}" class="${shiftClass(v)}">${v.split("-").map(short).join("–")}</button>`).join("")}</div>` : ""}
-      <span class="lbl">${SITE_SHIFTS[CTX.site] ? "Other shifts" : "Shift"}</span>
+      ${cc ? `<span class="lbl">CCTV shifts</span><div class="presets">${CCTV_SHIFTS.map(v => `<button data-v="${v}" class="${shiftClass(v)}">${v.split("-").map(short).join("–")}</button>`).join("")}</div>` : ""}
+      ${!cc && SITE_SHIFTS[CTX.site] ? `<span class="lbl">Store shifts</span><div class="presets" style="grid-template-columns:repeat(2,1fr)">${SITE_SHIFTS[CTX.site].map(v => `<button data-v="${v}" class="${shiftClass(v)}">${v.split("-").map(short).join("–")}</button>`).join("")}</div>` : ""}
+      <span class="lbl">${cc || SITE_SHIFTS[CTX.site] ? "Other shifts" : "Shift"}</span>
       <div class="presets">${PRESETS_ALL.map(v => `<button data-v="${v}" class="${shiftClass(v)}">${v.split("-").map(short).join("–")}</button>`).join("")}</div>
       <span class="lbl">Custom hours</span>
-      <div class="custom"><select class="sel" id="cS">${times.slice(0, -1).map(t => `<option ${t === cs ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <div class="custom"><select class="sel" id="cS">${times.slice(0, -1).concat(cc ? ["00:00","01:00","05:00"] : []).map(t => `<option ${t === cs ? "selected" : ""}>${t}</option>`).join("")}</select>
         <span class="muted">to</span><select class="sel" id="cE">${times.slice(1).concat(["00:30","01:00","02:00","07:00"]).map(t => `<option ${t === ce ? "selected" : ""}>${t}</option>`).join("")}</select>
         <button class="btn small" id="cOk">Set</button></div>
       <span class="lbl" style="margin-top:12px">Status</span>
@@ -369,7 +414,16 @@ function setVal(v){
 }
 
 /* ----- actions ----- */
-const mayEdit = email => !!(DATA && (DATA.can.schedule || (DATA.can.scheduleOwn && email === CTX.me.email)));
+const mayEdit = email => !!(DATA && (isCctv(email) ? DATA.can.cctv : (DATA.can.schedule || (DATA.can.scheduleOwn && email === CTX.me.email))));
+$("#board").addEventListener("click", async e => {
+  if (e.target.id === "cctvAdd"){ const n = prompt("Name of the CCTV team member"); if (n && n.trim()) cctvOp({ op: "add", name: n.trim() }); return; }
+  const m = e.target.closest("[data-cm]"); if (m){
+    const id = Number(m.dataset.id), p = DATA.cctv.find(x => x.id === id); if (!p) return;
+    if (m.dataset.cm === "up") return cctvOp({ op: "move", id, dir: -1 });
+    if (m.dataset.cm === "ren"){ const n = prompt("Name", p.name); if (n && n.trim() && n.trim() !== p.name) cctvOp({ op: "rename", id, name: n.trim() }); return; }
+    if (m.dataset.cm === "del"){ if (await confirmBox("Remove from the CCTV team?", `${p.name} is removed from the CCTV team. Past weeks keep their shifts.`, "Remove")) cctvOp({ op: "remove", id }); return; }
+  }
+});
 $("#board").addEventListener("click", e => { const c = e.target.closest(".cell"); if (c && mayEdit(c.dataset.e)) openPicker(c.dataset.e, c.dataset.d); });
 $("#board").addEventListener("input", e => { const n = e.target.dataset.note; if (n === undefined) return;
   (DATA.noteMap[n] || "") === e.target.value ? DIRTY_NOTES.delete(n) : DIRTY_NOTES.set(n, e.target.value);
@@ -385,12 +439,15 @@ $("#copyBtn").onclick = async () => {
   const prev = await api(`ops/schedule?site=${CTX.site}&from=${from}&to=${to}`);
   if (!prev.cells.length) return toast("Last week is empty — nothing to copy", true);
   if (!(await confirmBox("Copy last week?", `Every shift from ${D.fmt(from)}–${D.fmt(to)} is copied onto this week. You can still adjust before saving.`, "Copy"))) return;
-  prev.cells.forEach(c => { const day = D.add(c.day, 7); const k = key(c.email, day); if (DATA.staff.some(s => s.email === c.email) && (DATA.map[k] || "") !== c.val) DIRTY.set(k, c.val); });
+  prev.cells.forEach(c => { const day = D.add(c.day, 7); const k = key(c.email, day);
+    const ok = isCctv(c.email) ? DATA.can.cctv && DATA.cctv.some(s => s.email === c.email) : DATA.can.schedule && DATA.staff.some(s => s.email === c.email);
+    if (ok && (DATA.map[k] || "") !== c.val) DIRTY.set(k, c.val); });
   render(); toast("Copied — review, then Save changes");
 };
 $("#clearBtn").onclick = async () => {
   if (!(await confirmBox("Clear this week?", "All shifts shown this week are removed when you save.", "Clear"))) return;
-  days().forEach(x => DATA.staff.forEach(p => { const k = key(p.email, x); if (DATA.map[k]) DIRTY.set(k, ""); }));
+  const rows = (DATA.can.schedule ? DATA.staff : []).concat(DATA.can.cctv ? DATA.cctv : []);
+  days().forEach(x => rows.forEach(p => { const k = key(p.email, x); if (DATA.map[k]) DIRTY.set(k, ""); }));
   render();
 };
 $("#saveBtn").onclick = async () => {
