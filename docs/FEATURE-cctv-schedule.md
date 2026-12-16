@@ -1,0 +1,16 @@
+# CCTV team roster (Dec 2026)
+
+Under the operations table of **Operations Schedule**, each flagship has a **CCTV Team** table.
+
+- **Who edits:** the flagship's security — Security Manager, deputy and security supervisors (role `SECURITY`, any position except
+  Site Visit Officer), the Head of Security, and Admin (`rights().cctv`). The mall's Security Manager also keeps the roster of the
+  department store he covers (Verdun Mall → Verdun DS, Achrafieh Mall → Achrafieh DS); each property has its own roster.
+  Everyone else who opens the schedule sees it read-only. The Schedule tile is now open to security positions (`SEC`, `SECM`, `HOS`).
+- **Names only:** CCTV operators have no hub accounts. Names are typed once (`＋ Add CCTV team member`), stay every week, and can be
+  moved up, renamed or removed (removed = hidden; past weeks keep their shifts).
+- **Shifts:** CCTV presets 07–15, 15–23, 23–07 and 12-hour 07–19 / 19–07, plus the usual shifts, custom hours and status codes.
+  48-hour weekly total as for operations. "On duty" counts day (D), evening (E) and night (N) cover.
+- **Storage:** `cctv_staff` and `cctv_cells` (created on first use, meta `cctv:v1`). Cells are keyed `cctv:<id>` and kept apart
+  from `sched_cells`, so the brief, Today, schedule emails and the data explorer still read the operations team only.
+- **API:** `GET ops/schedule` also returns `cctv` and the CCTV cells; `POST ops/schedule` saves `cctv:<id>` cells for security;
+  `POST ops/cctv/staff` `{op: add | rename | remove | move}`.
