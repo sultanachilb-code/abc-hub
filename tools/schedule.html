@@ -536,7 +536,8 @@ function schedulePng(){
   let groups = [], last = null;
   DATA.staff.forEach(p => { if (p.position !== last){ groups.push({ label: p.positionLabel, people: [] }); last = p.position; } groups[groups.length - 1].people.push(p); });
   const rows = groups.reduce((n, g) => n + 1 + g.people.length, 0);
-  const width = W + CW * 7 + TW, top = 92, height = top + HH + 34 + rows * RH - groups.length * 18 + 40 + 46;
+  const CC = DATA.cctv || [], cctvH = CC.length ? 16 + (RH - 18) + CC.length * RH + 40 : 0;   // Dec 2026: CCTV team under the operations team
+  const width = W + CW * 7 + TW, top = 92, height = top + HH + 34 + rows * RH - groups.length * 18 + 40 + cctvH + 46;
   const c = document.createElement("canvas"); c.width = width * S; c.height = height * S;
   const x = c.getContext("2d"); x.scale(S, S);
   const F = (w, z) => `${w} ${z}px Calibri, "Segoe UI", Arial, sans-serif`;
@@ -577,6 +578,29 @@ function schedulePng(){
   d.forEach((dd, i) => { let am = 0, pm = 0; DATA.staff.forEach(p => { const v = DATA.map[key(p.email, dd)] || ""; if (!v.includes("-")) return; const [a, b] = v.split("-").map(hm); if (a < 12) am++; if (b >= 20 || b <= a) pm++; });
     cellRect(W + i * CW, y, CW, 40, "#F3F0F7"); text(`${am} AM · ${pm} PM`, W + i * CW + CW / 2, y + 20, F("bold", 12), "#221A2E"); });
   cellRect(W + 7 * CW, y, TW, 40, "#F3F0F7"); y += 40;
+  if (CC.length){
+    y += 16;
+    cellRect(0, y, width, RH - 18, "#F4C7C3"); text("CCTV TEAM", 12, y + (RH - 18) / 2, F("bold", 12), "#5C1414", "left"); y += RH - 18;
+    for (const p of CC){
+      cellRect(0, y, W, RH, "#fff"); text(p.name, 12, y + 19, F("bold", 15), "#221A2E", "left"); text("CCTV", 12, y + 36, F("", 12), "#6D6479", "left");
+      let tot = 0;
+      d.forEach((dd, i) => {
+        const v = DATA.map[key(p.email, dd)] || "", cx = W + i * CW;
+        if (v.includes("-")){ const [a, b] = v.split("-"); tot += hoursOf(v); const s0 = hm(a);
+          cellRect(cx, y, CW, RH, s0 >= 19 || s0 < 5 ? "#F5C9C6" : "#FBE3E1"); text(`${a}–${b}`, cx + CW / 2, y + 20, F("bold", 14), "#5C1414"); text(`${hoursOf(v)}h`, cx + CW / 2, y + 37, F("", 11), "#8A3B36"); }
+        else if (v){ const [bg, fg] = CODE[v] || ["#eee", "#333"]; cellRect(cx, y, CW, RH, bg); text(v, cx + CW / 2, y + 20, F("bold", 14), fg); text(((CTX.codes[v] || {}).label || "").replace(/\s*\(.*\)/, ""), cx + CW / 2, y + 37, F("", 11), fg); }
+        else { cellRect(cx, y, CW, RH, "#fff"); text("—", cx + CW / 2, y + RH / 2, F("", 14), "#B9B0C6"); }
+      });
+      cellRect(W + 7 * CW, y, TW, RH, "#fff"); text(tot ? String(tot) : "—", W + 7 * CW + TW / 2, y + RH / 2, F("bold", 15), "#221A2E");
+      y += RH;
+    }
+    cellRect(0, y, W, 40, "#FBE3E1"); text("CCTV on duty", 12, y + 20, F("bold", 13), "#5C1414", "left");
+    d.forEach((dd, i) => { let m = 0, e = 0, n = 0;
+      CC.forEach(p => { const v = DATA.map[key(p.email, dd)] || ""; if (!v.includes("-")) return; const [a, b] = v.split("-").map(hm); const end = b <= a ? b + 24 : b;
+        if (a < 15 && end > 7) m++; if (a < 23 && end > 15) e++; if (a >= 19 || a < 5 || end > 24) n++; });
+      cellRect(W + i * CW, y, CW, 40, "#FBE3E1"); text(`${m} D · ${e} E · ${n} N`, W + i * CW + CW / 2, y + 20, F("bold", 12), "#5C1414"); });
+    cellRect(W + 7 * CW, y, TW, 40, "#FBE3E1"); y += 40;
+  }
   text(`ABC Property Hub · shared by ${CTX.me.name} · ${new Date().toLocaleString("en-GB", { timeZone: "Asia/Beirut", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`, 12, y + 22, F("", 12), "#6D6479", "left");
   return new Promise(res => c.toBlob(res, "image/png"));
 }
@@ -584,7 +608,7 @@ async function shareWhatsApp(){
   if (DIRTY.size || DIRTY_NOTES.size) return toast("Save your changes first", true);
   const d = days();
   const name = `Schedule ${CTX.siteName} ${d[0]} to ${d[6]}.png`;
-  const caption = `${CTX.siteName} — Operations Weekly Schedule ${D.fmt(d[0])} – ${D.fmt(d[6], { year: "numeric" })}`;
+  const caption = `${CTX.siteName} — Operations Weekly Schedule${(DATA.cctv || []).length ? " + CCTV team" : ""} ${D.fmt(d[0])} – ${D.fmt(d[6], { year: "numeric" })}`;
   const blob = await schedulePng();
   const file = new File([blob], name, { type: "image/png" });
   /* phones (and Windows/Mac with WhatsApp installed): the share sheet → WhatsApp → pick the group */
